@@ -141,6 +141,22 @@ def test_nothing_in_the_page_body_bypasses_the_lifecycle():
     assert body.count("window.location.href = LOGOUT_URL") == 1
 
 
+def test_every_shadowed_global_is_used_by_the_page():
+    # A name destructured from __timers that the page never calls is an unused variable: CodeQL
+    # reports it (5.48.2: cancelAnimationFrame). Shadow only what index.js really uses.
+    block = INDEX_JS[INDEX_JS.index("const {\n    setTimeout") :]
+    block = block[: block.index("} = __timers;")]
+    names = re.findall(r"[A-Za-z_$][\w$]*", block.replace("const", "", 1))
+    body = _strip_comments(_page_body())
+    assert (
+        len(names) >= 10
+    ), "the shadowed names were not found: the pattern is out of date"
+    unused = [n for n in names if not re.search(rf"\b{n}\b", body)]
+    assert (
+        not unused
+    ), f"shadowed but never used (remove from the destructuring): {unused}"
+
+
 def test_the_lifecycle_helpers_are_used_where_they_are_needed():
     body = _page_body()
     assert body.count("__listen(") >= 50

@@ -838,8 +838,8 @@
 
     function logout() {
         return exclusive(async function () {
-            var ok = false;
-            var why = 'no answer';
+            var ok;
+            var why;
             try {
                 var response = await postLogout();
                 ok = response.ok;

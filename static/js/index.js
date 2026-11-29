@@ -38,7 +38,7 @@ const __timers = __life ? __life.globals : {
     IntersectionObserver: window.IntersectionObserver
 };
 const {
-    setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame, cancelAnimationFrame,
+    setTimeout, clearTimeout, setInterval, clearInterval, requestAnimationFrame,
     fetch, EventSource, XMLHttpRequest, MutationObserver, ResizeObserver, IntersectionObserver
 } = __timers;
 // The session is over (or was ended elsewhere): show the login view in this document.
