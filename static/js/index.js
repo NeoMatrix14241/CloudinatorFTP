@@ -398,7 +398,53 @@ function lockTableColumnWidths() {
  */
 function _actionsColWidth() {
     const isReadWrite = (typeof USER_ROLE !== 'undefined' && USER_ROLE === 'readwrite');
-    return isReadWrite ? 190 : 144;
+    // 5.49: 214 (was 190): the row buttons are 32px chips now (6 x 32 + 5 x 3 gap + 12 padding = 219)
+    return isReadWrite ? 214 : 144;
+}
+
+/**
+ * Card mode (5.49): at or below this viewport width the file table is drawn as a
+ * list of cards by the "DESIGN 5.49" block at the end of index.css (grid rows, no
+ * Actions column to scroll to). The query MUST match the media query there. In
+ * card mode the columnizer writes nothing and removes what it wrote earlier, so
+ * the stylesheet owns the layout (inline !important would beat any CSS rule).
+ */
+const CARD_MODE_QUERY = '(max-width: 640px)';
+function _cardMode() {
+    return typeof window.matchMedia === 'function' && window.matchMedia(CARD_MODE_QUERY).matches;
+}
+
+const _COLUMNIZER_CELL_PROPS = ['display', 'width', 'max-width', 'white-space', 'overflow', 'padding',
+    'text-align', 'vertical-align', 'line-height', 'text-overflow', 'word-break'];
+const _COLUMNIZER_CHECKBOX_PROPS = ['width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
+    'display', 'margin'];
+const _COLUMNIZER_NAME_PROPS = ['display', 'align-items', 'gap', 'overflow', 'white-space', 'max-width',
+    'word-break', 'overflow-wrap', 'text-overflow'];
+
+function _clearColumnizerInline(table) {
+    if (!table) return;
+    ['table-layout', 'width', 'min-width'].forEach(prop => table.style.removeProperty(prop));
+    table.querySelectorAll('thead th').forEach(th => {
+        _COLUMNIZER_CELL_PROPS.forEach(prop => th.style.removeProperty(prop));
+        const cb = th.querySelector('input[type="checkbox"]');
+        if (cb) _COLUMNIZER_CHECKBOX_PROPS.forEach(prop => cb.style.removeProperty(prop));
+    });
+    table.querySelectorAll('tbody tr').forEach(row => {
+        // spacer / empty / loading rows keep the heights the virtual table gave them
+        if (!row.cells.length || row.cells[0].colSpan > 1) return;
+        Array.from(row.cells).forEach(td => {
+            _COLUMNIZER_CELL_PROPS.forEach(prop => td.style.removeProperty(prop));
+            const cb = td.querySelector('input[type="checkbox"]');
+            if (cb) _COLUMNIZER_CHECKBOX_PROPS.forEach(prop => cb.style.removeProperty(prop));
+            const fn = td.querySelector('.file-name');
+            if (fn) {
+                _COLUMNIZER_NAME_PROPS.forEach(prop => fn.style.removeProperty(prop));
+                fn.querySelectorAll('a, span:not(.search-highlight)').forEach(el => {
+                    _COLUMNIZER_NAME_PROPS.forEach(prop => el.style.removeProperty(prop));
+                });
+            }
+        });
+    });
 }
 
 /**
@@ -420,6 +466,7 @@ function smartTableColumnizer() {
     }
 
     function applyWidths() {
+        if (_cardMode()) { _clearColumnizerInline(table); return; }
         const W = wrapper.clientWidth || wrapper.offsetWidth;
         if (!W) return;
 
@@ -432,7 +479,7 @@ function smartTableColumnizer() {
         const cbW = 36;
         const sizeW = isTablet ? 110 : 200;
         const typeW = isTablet ? 110 : 125;
-        const modW = 140;
+        const modW = 168;   // 5.49: was 140; "12/31/2026 11:59 PM" was cut with an ellipsis
         // Actions column must fit the icon buttons AND the "Actions" header
         // label (the <th> clips its text). See _actionsColWidth().
         const actW = _actionsColWidth();
@@ -486,6 +533,7 @@ function smartTableColumnizer() {
     }
 
     function _styleRows(rows, colDefs, isMobile) {
+        if (_cardMode()) return;
         const pad = isMobile ? '6px 8px' : '11px 13px';
         const padTop = isMobile ? '6px' : '11px';
         rows.forEach(row => {
@@ -591,7 +639,7 @@ function smartTableColumnizer() {
         const W = wrapper.clientWidth || wrapper.offsetWidth || 800;
         const isMobile = W < 600;
         const isTablet = W >= 600 && W < 900;
-        const cbW = 36, sizeW = isTablet ? 110 : 200, typeW = isTablet ? 110 : 125, modW = 140;
+        const cbW = 36, sizeW = isTablet ? 110 : 200, typeW = isTablet ? 110 : 125, modW = 168;
         const actW = _actionsColWidth();
         const showMod = !isTablet && !isMobile;
         const fixedTotal = cbW + sizeW + typeW + (showMod ? modW : 0) + actW;
@@ -14354,8 +14402,8 @@ function _hlsSleep(ms) { return new Promise(resolve => setTimeout(resolve, ms));
 // @@shell-exports-begin
 __exportGlobals({
     _actionsColWidth, _addFolderFilesToQueue, _applyShareRowState, _attachQualitySelector, _buildConflictDialog,
-    _buildQualityBar, _buildTrackSelectors, _cancelFolderGroup, _chunkShownBytes, _classifyChangedDirs,
-    _clearShareExpiryTimers, _computeExpiresAt, _createFolderGroupRow, _dirInfoFmtSize, _dirInfoHtml,
+    _buildQualityBar, _buildTrackSelectors, _cancelFolderGroup, _cardMode, _chunkShownBytes, _classifyChangedDirs,
+    _clearColumnizerInline, _clearShareExpiryTimers, _computeExpiresAt, _createFolderGroupRow, _dirInfoFmtSize, _dirInfoHtml,
     _dirInfoSig, _dsApplySort, _dsAttachScrollHandler, _dsBuildWindow, _dsCompare,
     _dsCreateRow, _dsDetachScrollHandler, _dsFetchNextPage, _dsFindIndexAtOffset, _dsHeaderCountLabel,
     _dsLoadAllPages, _dsMakeLoadingRow, _dsMakeSpacerRow, _dsMeasureListBase, _dsModifiedKey,

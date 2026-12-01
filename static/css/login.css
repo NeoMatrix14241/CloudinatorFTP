@@ -1,28 +1,61 @@
+/* Login page - design 5.49.
+ *
+ * The background (gradient, dot pattern, `float` animation) is unchanged. What
+ * changed: a real mobile layout (dynamic viewport height, safe-area insets, a
+ * card that never overflows a landscape phone), 16px inputs so iOS does not
+ * zoom, 48px+ touch targets, visible keyboard focus, readable error contrast,
+ * autofill that keeps the glass look, and reduced-motion support.
+ */
+
+:root {
+    --lg-radius-card: 24px;
+    --lg-radius-field: 14px;
+    --lg-ink: #fff;
+    --lg-ink-soft: rgba(255, 255, 255, 0.78);
+    --lg-ink-faint: rgba(255, 255, 255, 0.58);
+    --lg-line: rgba(255, 255, 255, 0.22);
+    --lg-focus: #ffd8a8;
+    --lg-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 body {
     min-height: 100vh;
+    min-height: 100dvh;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-attachment: fixed;
+    font-family: var(--lg-font);
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding:
+        max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* Animated background particles */
+/* Animated background particles (same pattern, size and motion as before).
+   Fixed + a 20px bleed so the +-10px drift never reveals an edge and the
+   layer does not scroll away on a short landscape screen. */
 body::before {
     content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: fixed;
+    top: -20px;
+    left: -20px;
+    right: -20px;
+    bottom: -20px;
+    pointer-events: none;
     background-image:
         radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.2) 2px, transparent 2px),
         radial-gradient(circle at 75% 75%, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
@@ -49,14 +82,18 @@ body::before {
 }
 
 .login-container {
-    background: rgba(255, 255, 255, 0.1);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 20px;
-    padding: 40px;
-    width: 400px;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+    background: rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid var(--lg-line);
+    border-radius: var(--lg-radius-card);
+    padding: 40px 36px 32px;
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.28) inset,
+        0 30px 60px -12px rgba(25, 10, 70, 0.45);
     position: relative;
     z-index: 1;
     animation: slideIn 0.6s ease-out;
@@ -76,82 +113,135 @@ body::before {
 
 .login-header {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 32px;
 }
 
 .login-header h2 {
-    color: white;
-    font-size: 28px;
-    font-weight: 300;
+    color: var(--lg-ink);
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
     margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+/* The cloud icon becomes a brand mark above the title. */
+.login-header h2 i {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    font-size: 1.6rem;
+    color: #fff;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 10px 24px -8px rgba(25, 10, 70, 0.5);
 }
 
 .login-header .subtitle {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 14px;
+    color: var(--lg-ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.4;
 }
 
 .form-group {
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     position: relative;
 }
 
 .form-group label {
     display: block;
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 14px;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.875rem;
     margin-bottom: 8px;
-    font-weight: 500;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .input-wrapper {
     position: relative;
+    transition: transform 0.2s ease;
 }
 
 .input-wrapper i {
     position: absolute;
-    left: 15px;
+    left: 16px;
     top: 50%;
     transform: translateY(-50%);
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 16px;
+    color: var(--lg-ink-faint);
+    font-size: 1rem;
+    pointer-events: none;
+    transition: color 0.2s ease;
+}
+
+.input-wrapper:focus-within i {
+    color: #fff;
 }
 
 .form-control {
     width: 100%;
-    padding: 15px 15px 15px 45px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 10px;
+    min-height: 52px;
+    padding: 14px 16px 14px 46px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: var(--lg-radius-field);
     background: rgba(255, 255, 255, 0.1);
-    color: white;
-    font-size: 16px;
-    transition: all 0.3s ease;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    /* 16px: below this iOS Safari zooms the page when the field is focused. */
+    line-height: 1.3;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control:hover {
+    border-color: rgba(255, 255, 255, 0.5);
 }
 
 .form-control:focus {
     outline: none;
-    border-color: rgba(255, 255, 255, 0.6);
-    background: rgba(255, 255, 255, 0.15);
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16);
 }
 
 .form-control::placeholder {
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Browser autofill paints an opaque light field; keep the glass look. */
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+    -webkit-text-fill-color: #fff;
+    caret-color: #fff;
+    transition: background-color 9999s ease-out 0s;
+    box-shadow: 0 0 0 1000px rgba(90, 80, 190, 0.85) inset;
 }
 
 .btn-login {
     width: 100%;
-    padding: 15px;
+    min-height: 52px;
+    margin-top: 6px;
+    padding: 14px 18px;
     background: linear-gradient(135deg, #ff6b6b, #ee5a24);
     border: none;
-    border-radius: 10px;
-    color: white;
-    font-size: 16px;
+    border-radius: var(--lg-radius-field);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
     font-weight: 600;
+    letter-spacing: 0.01em;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 8px 20px -6px rgba(238, 90, 36, 0.55);
+    -webkit-tap-highlight-color: transparent;
 }
 
 .btn-login::before {
@@ -167,7 +257,7 @@ body::before {
 
 .btn-login:hover {
     transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(238, 90, 36, 0.3);
+    box-shadow: 0 14px 28px -8px rgba(238, 90, 36, 0.6);
 }
 
 .btn-login:hover::before {
@@ -178,18 +268,34 @@ body::before {
     transform: translateY(0);
 }
 
+.btn-login:focus-visible {
+    outline: 3px solid var(--lg-focus);
+    outline-offset: 3px;
+}
+
 .flash-messages {
     margin-top: 20px;
 }
 
 .flash-message {
-    background: rgba(255, 107, 107, 0.2);
-    border: 1px solid rgba(255, 107, 107, 0.4);
-    border-radius: 8px;
-    padding: 12px 15px;
-    color: #ff6b6b;
-    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: rgba(120, 20, 40, 0.38);
+    border: 1px solid rgba(255, 150, 150, 0.55);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #fff;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
     animation: shake 0.5s ease-in-out;
+}
+
+.flash-message i {
+    flex: none;
+    margin-top: 2px;
+    color: #ffb3b3;
 }
 
 @keyframes shake {
@@ -213,20 +319,64 @@ body::before {
 
 .footer-text {
     text-align: center;
-    margin-top: 25px;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 12px;
+    margin-top: 26px;
+    color: var(--lg-ink-faint);
+    font-size: 0.75rem;
 }
 
-/* Mobile responsiveness */
+/* Phones */
 @media (max-width: 480px) {
     .login-container {
-        width: 90%;
-        padding: 30px 25px;
+        padding: 30px 22px 24px;
+        border-radius: 22px;
+    }
+
+    .login-header {
+        margin-bottom: 26px;
     }
 
     .login-header h2 {
-        font-size: 24px;
+        font-size: 1.5rem;
+    }
+}
+
+/* Short landscape phones: the card scrolls with the page instead of being clipped. */
+@media (max-height: 520px) {
+    body {
+        align-items: flex-start;
+    }
+
+    .login-header {
+        margin-bottom: 18px;
+    }
+
+    .login-header h2 {
+        flex-direction: row;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .login-header h2 i {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        font-size: 1.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    body::before,
+    .login-container,
+    .flash-message {
+        animation: none;
+    }
+
+    .btn-login,
+    .btn-login::before,
+    .input-wrapper,
+    .form-control {
+        transition: none;
     }
 }
 
@@ -244,7 +394,7 @@ body::before {
     border: 2px solid transparent;
     border-top: 2px solid white;
     border-radius: 50%;
-    right: 15px;
+    right: 16px;
     top: 50%;
     transform: translateY(-50%);
     animation: spin 1s linear infinite;
