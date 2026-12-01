@@ -270,3 +270,41 @@ body::before {
         padding: 12px 20px;
     }
 }
+
+
+/* ===== Design 5.49 polish (404 page): same background and animation ===== */
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding:
+        max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+.error-container {
+    margin: auto;
+    border-radius: 24px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 30px 60px -12px rgba(25, 10, 70, 0.45);
+}
+
+.error-actions .btn,
+.btn {
+    min-height: 48px;
+}
+
+.btn:focus-visible,
+a:focus-visible {
+    outline: 3px solid #ffd8a8;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    body::before,
+    .error-container,
+    .error-icon {
+        animation: none;
+    }
+}

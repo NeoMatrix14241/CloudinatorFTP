@@ -6846,3 +6846,1220 @@ body:has(#fileViewerModal.show) {
     gap: 6px;
     margin-bottom: 12px;
 }
+
+/* @@design-5.49-begin */
+/* ===========================================================================
+   DESIGN 5.49 - polish and a real mobile layout (owner request, 2026-12-01)
+
+   This block is the LAST thing in index.css on purpose: it overrides the
+   earlier layers (several of which carry `!important`). Rules:
+     * The page background (body, body::before, body::after, the cursor glow,
+       --doc-height / --mx / --my / --scroll-light) is NOT touched here.
+     * Every value that index.js writes inline with !important (column widths
+       and cell padding of #filesTable) is only written above 640px. At or
+       below 640px the columnizer stands down (CARD_MODE_QUERY in index.js, it
+       MUST match the media query below) and this block lays the table out as a
+       card list. Inline `style=""` attributes in index.html are hash
+       allow-listed in core.py, so they are never edited; where one is in the
+       way, a rule here wins with `!important`.
+     * Breakpoints: <= 640 phone (card list), 641-1024 tablet, > 1024 desktop.
+   =========================================================================== */
+
+:root {
+    --ds-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --ds-radius-lg: 18px;
+    --ds-radius-md: 12px;
+    --ds-radius-sm: 9px;
+    --ds-glass: rgba(255, 255, 255, 0.08);
+    --ds-glass-2: rgba(255, 255, 255, 0.13);
+    --ds-line: rgba(255, 255, 255, 0.16);
+    --ds-line-2: rgba(255, 255, 255, 0.3);
+    --ds-ink: #fff;
+    --ds-ink-2: rgba(255, 255, 255, 0.8);
+    --ds-ink-3: rgba(255, 255, 255, 0.6);
+    --ds-accent: #6cb8ff;
+    --ds-focus: #ffd8a8;
+    --ds-shadow: 0 12px 32px -14px rgba(5, 10, 45, 0.6);
+    --ds-gap: 16px;
+    --ds-pad-x: 24px;
+    --ds-header-h: 58px;
+}
+
+body {
+    font-family: var(--ds-font);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible keyboard focus everywhere except inside the vendored PDF viewer. */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(#pdfjsViewerRoot *) {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+}
+
+/* ---------- Header ---------------------------------------------------- */
+.header {
+    min-height: var(--ds-header-h);
+    gap: 12px;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    padding-bottom: 8px;
+    padding-left: max(var(--ds-pad-x), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--ds-pad-x), env(safe-area-inset-right, 0px));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06));
+    border-bottom: 1px solid var(--ds-line);
+    box-shadow: 0 8px 24px -16px rgba(5, 10, 45, 0.7);
+}
+
+.header-left {
+    min-width: 0;
+}
+
+.header-left h1 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.header-left h1 i {
+    color: var(--ds-accent);
+    font-size: 1.15em;
+}
+
+.user-info {
+    gap: 10px;
+    min-width: 0;
+}
+
+.user-badge {
+    padding: 5px 6px 5px 12px;
+    border-radius: 999px;
+    background: var(--ds-glass-2);
+    border-color: var(--ds-line);
+    font-size: 0.8125rem;
+    min-width: 0;
+}
+
+.user-badge>span:not(.role-badge) {
+    max-width: 14ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.role-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.65625rem;
+    letter-spacing: 0.05em;
+}
+
+.logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border-color: var(--ds-line-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* ---------- Page container and cards ---------------------------------- */
+.container {
+    max-width: 1240px;
+    width: 100%;
+    padding: 24px max(var(--ds-pad-x), env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(var(--ds-pad-x), env(safe-area-inset-left, 0px));
+}
+
+.storage-stats,
+.upload-section,
+.breadcrumb,
+.table-controls,
+.bulk-actions,
+.file-table {
+    background: var(--ds-glass);
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-radius-lg);
+    box-shadow: var(--ds-shadow);
+}
+
+.storage-stats,
+.upload-section,
+.breadcrumb,
+.table-controls {
+    padding: 20px;
+    margin: 0 0 var(--ds-gap);
+}
+
+.file-table {
+    margin: 0 0 var(--ds-gap);
+}
+
+.storage-stats h4,
+.upload-section h3,
+.breadcrumb h3 {
+    color: var(--ds-ink);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.storage-stats h4 {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.storage-stats h4>i,
+.upload-section h3>i,
+.breadcrumb h3>i {
+    color: var(--ds-accent);
+}
+
+.upload-section h3 {
+    margin-bottom: 14px;
+}
+
+/* ---------- Storage --------------------------------------------------- */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+
+.stat-card {
+    background: var(--ds-glass);
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-radius-md);
+    padding: 14px 16px;
+    min-width: 0;
+}
+
+.stat-card .stat-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ds-ink-3);
+    margin-bottom: 6px;
+}
+
+.stat-card .stat-value {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ds-ink);
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.disk-usage-bar {
+    margin-top: 16px;
+}
+
+.disk-usage-label {
+    font-size: 0.8125rem;
+    color: var(--ds-ink-2);
+}
+
+.disk-usage-progress {
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.disk-usage-fill {
+    border-radius: 999px;
+}
+
+/* ---------- Buttons ---------------------------------------------------- */
+.btn {
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn:not(.btn-sm) {
+    min-height: 40px;
+}
+
+.btn-sm {
+    min-height: 34px;
+}
+
+/* ---------- Upload ----------------------------------------------------- */
+.upload-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.upload-mode-btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+}
+
+.upload-mode-hint {
+    margin-left: auto;
+    color: var(--ds-ink-3);
+    font-size: 0.8125rem;
+}
+
+.file-input-display {
+    min-height: 84px;
+    padding: 16px 22px;
+    gap: 16px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.4);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.file-input-display:hover,
+.file-input-display:focus-within {
+    border-color: var(--ds-accent);
+    background: rgba(108, 184, 255, 0.1);
+}
+
+/* ---------- Path card, folder form, admin chips ------------------------ */
+.breadcrumb {
+    padding: 16px 20px;
+}
+
+.breadcrumb h3 {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.breadcrumb .btn-group .btn {
+    min-height: 34px;
+    border-radius: 999px;
+    padding: 0 14px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+/* the folder form no longer draws a second card inside the card */
+.create-folder-form {
+    flex: 1 1 340px;
+    max-width: 560px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    gap: 8px;
+}
+
+.create-folder-form input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+}
+
+.create-folder-form .btn {
+    flex: none;
+    white-space: nowrap;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-actions .manual-cleanup-btn {
+    min-height: 36px;
+    border-radius: 999px;
+    padding: 0 14px;
+}
+
+/* ---------- Search ----------------------------------------------------- */
+.table-controls {
+    padding: 16px 20px;
+}
+
+.search-row {
+    max-width: 640px;
+    min-width: 0;
+    gap: 10px;
+}
+
+#tableSearch {
+    min-height: 44px !important;
+    padding: 0 40px 0 14px !important;
+    border-width: 1px !important;
+    border-color: var(--ds-line-2) !important;
+    border-radius: 12px !important;
+    font-size: 1rem !important;
+}
+
+#tableSearch:focus {
+    border-color: var(--ds-accent) !important;
+    box-shadow: 0 0 0 3px rgba(108, 184, 255, 0.25);
+}
+
+.search-submit-btn {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 12px;
+}
+
+.sort-info {
+    font-size: 0.75rem !important;
+    line-height: 1.5;
+}
+
+/* ---------- Bulk actions ------------------------------------------------ */
+.bulk-actions {
+    position: sticky;
+    top: calc(var(--ds-header-h) + 8px);
+    z-index: 90;
+    padding: 12px 16px;
+    gap: 12px 16px;
+    margin: 0 0 var(--ds-gap);
+    background: rgba(40, 70, 140, 0.55);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    flex-wrap: wrap;
+}
+
+.bulk-info {
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.bulk-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ---------- File table (desktop / tablet) -------------------------------- */
+.file-table {
+    overflow: hidden;
+}
+
+#filesTable thead {
+    background: rgba(8, 18, 50, 0.5);
+}
+
+#filesTable thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ds-ink-2);
+}
+
+#filesTable thead th.sortable {
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+#filesTable thead th.sortable:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+#filesTable tbody tr.file-row {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    transition: background-color 0.15s ease;
+}
+
+#filesTable tbody tr.file-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+#filesTable tbody tr.file-row.selected {
+    background: rgba(108, 184, 255, 0.16);
+    box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+#filesTable .file-checkbox {
+    accent-color: #4aa3ff;
+    cursor: pointer;
+}
+
+/* one type size for the name and size columns (folder links and the size
+   spans carry their own smaller inline / legacy sizes) */
+#filesTable .file-name a.folder-link {
+    font-size: inherit;
+}
+
+#filesTable td.size-cell .file-size,
+#filesTable td.size-cell .dir-info-cell {
+    font-size: 0.8125rem !important;
+    color: var(--ds-ink-2) !important;
+    font-weight: 500;
+}
+
+/* Row action buttons: quiet tinted chips instead of six saturated blocks. */
+.file-table .actions .btn,
+.search-result-actions .btn {
+    --chip: 108, 184, 255;
+    min-height: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 9px;
+    color: rgb(var(--chip));
+    background: rgba(var(--chip), 0.14);
+    border: 1px solid rgba(var(--chip), 0.4);
+    box-shadow: none;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.file-table .actions .btn:hover,
+.search-result-actions .btn:hover {
+    color: #0b1b3d;
+    background: rgb(var(--chip));
+    transform: none;
+    box-shadow: none;
+}
+
+.file-table .actions .btn:active,
+.search-result-actions .btn:active {
+    transform: scale(0.94);
+}
+
+.file-table .actions .move-btn {
+    --chip: 255, 182, 72;
+}
+
+.file-table .actions .copy-btn,
+.search-result-actions .btn-success {
+    --chip: 76, 208, 138;
+}
+
+.file-table .actions .rename-btn,
+.search-result-actions .btn-primary {
+    --chip: 90, 169, 255;
+}
+
+.file-table .actions .share-btn {
+    --chip: 182, 156, 255;
+}
+
+.file-table .actions .delete-btn {
+    --chip: 255, 122, 122;
+}
+
+.file-table .actions .btn i,
+.search-result-actions .btn i {
+    margin: 0;
+    font-size: 0.8125rem;
+}
+
+/* ---------- Modals ------------------------------------------------------- */
+.modal.show {
+    height: 100vh;
+    height: 100dvh;
+}
+
+.modal-content {
+    border-radius: 20px;
+    padding: 24px 26px;
+    border-color: var(--ds-line);
+}
+
+.modal-header {
+    align-items: center;
+    gap: 12px;
+}
+
+.modal-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.modal-close {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.modal-footer {
+    gap: 10px;
+}
+
+.modal-footer .btn {
+    min-width: 96px;
+}
+
+.modal-footer .btn-outline {
+    color: #fff;
+    border-color: var(--ds-line-2);
+}
+
+.modal-footer .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.modal input[type="text"],
+.modal input[type="password"],
+.modal input[type="number"],
+.modal input[type="search"],
+.modal select,
+.modal textarea {
+    font-size: 1rem;
+    border-radius: 10px;
+}
+
+/* ---------- Toast notifications ------------------------------------------ */
+.upload-status[id^="notification-"] {
+    right: max(20px, env(safe-area-inset-right, 0px));
+    max-width: min(500px, calc(100vw - 40px));
+    border-radius: 14px;
+}
+
+/* ---------- Coarse pointers: finger-sized targets -------------------------- */
+@media (pointer: coarse) {
+
+    .btn:not(.btn-sm),
+    .upload-mode-btn,
+    .search-submit-btn {
+        min-height: 44px;
+    }
+
+    .btn-sm,
+    .admin-actions .manual-cleanup-btn,
+    .breadcrumb .btn-group .btn {
+        min-height: 40px;
+    }
+
+    .file-table .actions .btn,
+    .search-result-actions .btn {
+        width: 40px;
+        height: 40px;
+    }
+
+    #filesTable .file-checkbox {
+        width: 20px;
+        height: 20px;
+    }
+}
+
+/* ---------- Tablet (641 - 1024) -------------------------------------------- */
+@media (max-width: 1024px) {
+    :root {
+        --ds-pad-x: 20px;
+    }
+
+    .container {
+        padding-top: 20px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .search-row {
+        max-width: none;
+    }
+}
+
+/* ---------- Phone: card list (<= 640) --------------------------------------- */
+@media (max-width: 640px) {
+    :root {
+        --ds-pad-x: 12px;
+        --ds-gap: 12px;
+        --ds-header-h: 52px;
+        --ds-radius-lg: 16px;
+    }
+
+    .header {
+        padding-top: calc(6px + env(safe-area-inset-top, 0px));
+        padding-bottom: 6px;
+    }
+
+    .header-left h1 {
+        font-size: 1rem;
+    }
+
+    .user-info {
+        gap: 8px;
+    }
+
+    .user-badge {
+        padding: 4px 5px 4px 10px;
+    }
+
+    .user-badge>span:not(.role-badge) {
+        max-width: 8ch;
+    }
+
+    /* icon-only logout: the label is a bare text node, so hide it with font-size */
+    .logout-btn {
+        width: 38px;
+        height: 38px;
+        min-height: 0;
+        padding: 0;
+        justify-content: center;
+        font-size: 0;
+        gap: 0;
+        border-radius: 50%;
+    }
+
+    .logout-btn i {
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .container {
+        padding-top: 12px;
+    }
+
+    .storage-stats,
+    .upload-section,
+    .breadcrumb,
+    .table-controls {
+        padding: 14px;
+    }
+
+    .storage-stats h4 {
+        margin-bottom: 10px;
+        font-size: 0.9375rem;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .stat-card {
+        padding: 10px 12px;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.625rem;
+        margin-bottom: 3px;
+    }
+
+    .stat-card .stat-value {
+        font-size: 0.9375rem;
+        gap: 6px;
+    }
+
+    .disk-usage-bar {
+        margin-top: 12px;
+    }
+
+    /* upload: two equal mode buttons, hint underneath, short drop zone */
+    .upload-section h3 {
+        margin-bottom: 10px;
+        font-size: 0.9375rem;
+    }
+
+    .upload-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .upload-mode-btn {
+        width: 100%;
+        padding: 0 10px;
+    }
+
+    .upload-mode-hint {
+        grid-column: 1 / -1;
+        margin-left: 0;
+        font-size: 0.75rem;
+    }
+
+    .file-input-display {
+        min-height: 68px;
+        padding: 12px 14px;
+        gap: 12px;
+    }
+
+    .mobile-scroll-hint {
+        display: none !important;
+    }
+
+    /* path card: folder form on one line, admin actions as a scrolling chip row */
+    .breadcrumb {
+        padding: 12px 14px;
+    }
+
+    .breadcrumb h3 {
+        font-size: 0.9375rem;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin-top: 12px !important;
+        margin-bottom: 0 !important;
+    }
+
+    .create-folder-form {
+        flex: none;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        max-width: none;
+        width: 100%;
+        padding: 0;
+    }
+
+    .create-folder-form input[type="text"] {
+        width: auto;
+        margin: 0;
+    }
+
+    .create-folder-form .btn {
+        font-size: 0;
+        gap: 0;
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .create-folder-form .btn i {
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .admin-actions {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 -14px;
+        padding: 2px 14px;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 14px;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-actions::-webkit-scrollbar {
+        display: none;
+    }
+
+    .admin-actions .manual-cleanup-btn {
+        flex: none;
+        scroll-snap-align: start;
+        white-space: nowrap;
+    }
+
+    /* search: full-width field + icon-only submit */
+    .table-controls {
+        padding: 12px 14px;
+    }
+
+    .search-row {
+        width: 100%;
+    }
+
+    .search-submit-btn {
+        font-size: 0;
+        gap: 0;
+        width: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .search-submit-btn i {
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .sort-info {
+        margin-top: 8px !important;
+    }
+
+    /* bulk actions: a bottom action bar, one row of icon-over-label buttons */
+    .bulk-actions {
+        position: fixed;
+        top: auto;
+        left: max(10px, env(safe-area-inset-left, 0px));
+        right: max(10px, env(safe-area-inset-right, 0px));
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        z-index: 950;
+        flex-direction: column;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 12px 12px;
+        border-radius: 18px;
+        background: rgba(30, 50, 110, 0.82);
+        box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.6);
+    }
+
+    .bulk-info {
+        font-size: 0.8125rem;
+    }
+
+    .bulk-buttons {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        margin: 0 -4px;
+        padding: 0 4px 2px;
+        scrollbar-width: none;
+    }
+
+    .bulk-buttons::-webkit-scrollbar {
+        display: none;
+    }
+
+    .bulk-buttons .btn {
+        flex: 1 0 auto;
+        min-width: 64px;
+        flex-direction: column;
+        gap: 3px;
+        min-height: 54px;
+        padding: 6px 10px;
+        font-size: 0.6875rem;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .bulk-buttons .btn i {
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    body:has(.bulk-actions.show) .container {
+        padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ----- the file table becomes a list of cards ----- */
+    .table-scroll-wrapper {
+        max-height: calc(100vh - 120px);
+        max-height: calc(100dvh - 120px);
+        overflow-x: hidden;
+    }
+
+    #filesTable,
+    #filesTable thead,
+    #filesTable tbody {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    /* header row: select-all + sort chips */
+    #filesTable thead tr {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+    }
+
+    #filesTable thead th {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 6px;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 0 11px !important;
+        min-height: 34px;
+        border-radius: 999px;
+        border: 1px solid var(--ds-line);
+        background: var(--ds-glass);
+        font-size: 0.6875rem;
+        letter-spacing: 0.05em;
+    }
+
+    #filesTable thead th:nth-child(1) {
+        padding: 0 !important;
+        width: 34px !important;
+        justify-content: center;
+        background: none;
+        border-color: transparent;
+    }
+
+    #filesTable thead th:nth-child(4),
+    #filesTable thead th:nth-child(6) {
+        display: none !important;
+    }
+
+    #filesTable thead th>i:not(.sort-icon) {
+        display: none;
+    }
+
+    #filesTable thead th {
+        flex: none;
+        white-space: nowrap !important;
+    }
+
+    #filesTable thead th .sort-icon {
+        opacity: 0.7;
+    }
+
+    #filesTable thead th:nth-child(1) .file-checkbox {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+    }
+
+    /* one card per row; spacer / loading / empty rows stay plain blocks */
+    #filesTable tbody tr.file-row,
+    #filesTable tbody tr.parent-dir-sticky {
+        display: grid !important;
+        grid-template-columns: 46px minmax(0, 1fr) auto;
+        grid-template-areas:
+            "cb name name"
+            "cb size date"
+            "cb act act";
+        align-items: center;
+        gap: 2px 10px;
+        width: 100% !important;
+        padding: 10px 12px 10px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    #filesTable tbody tr.parent-dir-sticky {
+        grid-template-areas: "cb name name";
+        padding-bottom: 6px;
+    }
+
+    #filesTable tbody tr.vt-spacer-row,
+    #filesTable tbody tr.empty-folder-row,
+    #filesTable tbody tr#vtInitialLoader,
+    #filesTable tbody tr.vt-loading-row {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    #filesTable tbody tr.vt-spacer-row>td,
+    #filesTable tbody tr.empty-folder-row>td,
+    #filesTable tbody tr#vtInitialLoader>td,
+    #filesTable tbody tr.vt-loading-row>td {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    #filesTable tbody tr.file-row>td,
+    #filesTable tbody tr.parent-dir-sticky>td {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: visible !important;
+        white-space: normal !important;
+        line-height: 1.35 !important;
+        text-align: left !important;
+        vertical-align: baseline !important;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(1),
+    #filesTable tbody tr.parent-dir-sticky>td:nth-child(1) {
+        grid-area: cb;
+        align-self: start;
+        display: grid !important;
+        place-items: start center;
+        padding: 4px 0 0 !important;
+        min-height: 44px;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(1) .file-checkbox {
+        width: 20px;
+        height: 20px;
+        margin: 10px 0 0;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(2),
+    #filesTable tbody tr.parent-dir-sticky>td:nth-child(2) {
+        grid-area: name;
+        padding: 8px 0 2px !important;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(3) {
+        grid-area: size;
+        font-size: 0.8125rem;
+        color: var(--ds-ink-2);
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(5) {
+        grid-area: date;
+        justify-self: end;
+        font-size: 0.75rem;
+        color: var(--ds-ink-3);
+        text-align: right !important;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(6) {
+        grid-area: act;
+        padding-top: 8px !important;
+    }
+
+    #filesTable tbody tr.file-row>td:nth-child(4),
+    #filesTable tbody tr.parent-dir-sticky>td:nth-child(n+3) {
+        display: none !important;
+    }
+
+    /* names wrap; long names never push the card wider */
+    #filesTable .file-name {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
+        font-size: 0.96875rem;
+        font-weight: 500;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    #filesTable .file-name .file-icon {
+        flex: none;
+        margin-top: 2px;
+        font-size: 1.05rem;
+    }
+
+    #filesTable .file-name a,
+    #filesTable .file-name span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    #filesTable .btn-eye-view {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        margin-left: auto;
+    }
+
+    /* actions: a row of finger-sized chips */
+    #filesTable .actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        justify-content: flex-start;
+    }
+
+    #filesTable .actions .btn {
+        width: 40px;
+        height: 40px;
+    }
+
+    /* deep-search rows reuse the same grid: name block, then path line */
+    #filesTable .search-result-name {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        min-width: 0;
+    }
+
+    #filesTable .search-result-path {
+        font-size: 0.75rem;
+        color: var(--ds-ink-3);
+        overflow-wrap: anywhere;
+    }
+
+    #filesTable .search-result-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* ----- modals become bottom sheets ----- */
+    .modal.show {
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    .modal-content {
+        width: 100%;
+        max-width: none !important;
+        margin: 0;
+        padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+        border-radius: 22px 22px 0 0;
+        max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+    }
+
+    .modal-header::before {
+        content: "";
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        width: 40px;
+        height: 4px;
+        margin-left: -20px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.35);
+    }
+
+    .modal-footer {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    }
+
+    .modal-footer .btn {
+        width: 100%;
+        min-height: 46px;
+    }
+
+    .upload-status[id^="notification-"] {
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px)) !important;
+        min-width: 0;
+        max-width: none;
+        width: auto;
+    }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+    .user-badge>span:not(.role-badge) {
+        display: none;
+    }
+
+    #filesTable thead th {
+        padding: 0 10px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #filesTable tbody tr.file-row,
+    .file-table .actions .btn,
+    .search-result-actions .btn,
+    #filesTable thead th.sortable {
+        transition: none;
+    }
+}
+
+/* @@design-5.49-end */

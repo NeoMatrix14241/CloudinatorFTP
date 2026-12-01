@@ -275,3 +275,97 @@ p.desc {
     padding: 8px 16px;
     font-size: 13px;
 }
+
+
+/* ===== Design 5.49 polish (share page): same dark-navy look, better small screens ===== */
+
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding:
+        max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+.card {
+    margin: auto;
+    border-radius: 20px;
+    box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.55);
+}
+
+h1 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.btn-download {
+    min-height: 48px;
+    border-radius: 12px;
+}
+
+.btn-download:focus-visible,
+.form-input:focus-visible,
+.browser-download-btn:focus-visible,
+.browser-row:focus-visible {
+    outline: 2px solid #ffd8a8;
+    outline-offset: 2px;
+}
+
+.form-input {
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    /* 16px so iOS Safari does not zoom the page on focus */
+    font-size: 1rem;
+}
+
+.form-input:focus {
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.3);
+}
+
+.browser-row {
+    min-height: 48px;
+}
+
+.browser-row:active {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.browser-download-btn {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+.browser-list {
+    max-height: min(360px, 50dvh);
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 480px) {
+    .card {
+        padding: 28px 20px;
+        border-radius: 18px;
+    }
+
+    .icon-circle {
+        width: 64px;
+        height: 64px;
+        font-size: 26px;
+    }
+
+    .browser-selection-bar {
+        flex-wrap: wrap;
+    }
+
+    .browser-selection-bar .btn-download {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation-duration: 2.4s;
+    }
+}
