@@ -231,7 +231,6 @@ CloudinatorFTP
 ├── .gitignore
 ├── app.py
 ├── auth.py
-├── CloudinatorFTP.zip
 ├── config.py
 ├── core.py
 ├── database.py

@@ -6968,6 +6968,16 @@ body {
     white-space: nowrap;
 }
 
+.logout-btn.loading {
+    pointer-events: none;
+    cursor: progress;
+    border-color: var(--ds-accent);
+}
+
+.logout-btn.loading i {
+    color: var(--ds-accent);
+}
+
 /* ---------- Page container and cards ---------------------------------- */
 .container {
     max-width: 1240px;

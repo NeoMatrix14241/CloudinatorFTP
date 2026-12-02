@@ -284,6 +284,13 @@
         submitLogin();
     });
 
+    // A password manager or an extension may call form.submit(). That does NOT fire a submit
+    // event, so there is nothing to preventDefault: the browser would post the form and load a
+    // new page (5.49.1). Route it through the same path.
+    form.submit = function () {
+        submitLogin();
+    };
+
     Array.prototype.forEach.call(document.querySelectorAll('.form-control'), function (input) {
         listen(input, 'focus', function () {
             this.parentElement.style.transform = 'scale(1.02)';
@@ -332,6 +339,8 @@
     if (shell) {
         shell.registerPage({
             name: 'login',
+            // the shell calls this for a sign-in that was submitted before this script started
+            submit: submitLogin,
             stats: function () { return life.stats(); },
             dispose: function () {
                 if (countdown !== null) {

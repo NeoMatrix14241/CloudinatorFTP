@@ -229,3 +229,88 @@ def test_a_wrong_password_is_answered_in_place(session):
     assert session.documents == []
     assert session.page.locator("#loginBtn").is_enabled()
     assert session.problems == [], "\n".join(session.problems)
+
+
+def test_a_sign_in_submitted_before_the_login_script_runs_is_held_not_posted(session):
+    """5.49.1: the form is on screen before login.js has run (a slow script). A submit in that
+    window used to be the browser's own POST, that is a page load: the very rare "login refreshed
+    the page". The shell holds it and login.js sends it as soon as it starts."""
+    held = []
+    session.page.route("**/static/js/login.js*", lambda route: held.append(route))
+    session.page.goto(session.server.base_url + "/login", wait_until="commit")
+    session.page.wait_for_selector("#loginForm", state="visible")
+    session.documents.clear()
+
+    session.page.locator("#username").fill(RW)
+    session.page.locator("#password").fill(session.server.users[RW][0])
+    session.page.locator("#loginBtn").click()
+
+    # held: the button shows the busy state and nothing was posted or navigated
+    session.page.wait_for_selector("#loginBtn.loading")
+    assert held, "login.js was not requested (the test lost its race)"
+    assert session.documents == [], f"the held submit navigated: {session.documents}"
+
+    held[0].continue_()
+    session.wait_for_view("app")
+    assert (
+        session.documents == []
+    ), f"document requests after the login: {session.documents}"
+    assert session.problems == [], "\n".join(session.problems)
+
+
+def test_a_failed_view_fetch_is_retried_once_before_a_page_load(session):
+    """5.49.1: one failed fetch of the file manager view (a slow or dropped connection) is
+    retried, it does not turn into a page load."""
+    seen = []
+
+    def flaky(route):
+        headers = route.request.headers
+        if headers.get("x-requested-with") == "XMLHttpRequest" and not seen:
+            seen.append(route.request.url)
+            route.abort("failed")
+        else:
+            route.continue_()
+
+    session.open_login_page()
+    session.page.route(session.server.base_url + "/", flaky)
+    session.sign_in(RW)
+    session.wait_for_view("app")
+    assert (
+        seen
+    ), "the first fetch of the app view was never refused: the test proved nothing"
+    assert (
+        session.documents == []
+    ), f"document requests after login: {session.documents}"
+    assert session.marker() == "still-the-same-document"
+    assert session.problems == [], "\n".join(session.problems)
+
+
+def test_logout_shows_a_busy_indicator_and_ignores_a_second_click(session):
+    """5.49.1: Logout shows a spinner at once and a second click does nothing."""
+    held = []
+
+    def hold_logout(route):
+        if route.request.method == "POST":
+            held.append(route)
+        else:
+            route.continue_()
+
+    session.open_login_page()
+    session.sign_in(RW)
+    session.wait_for_view("app")
+    session.page.route("**/logout", hold_logout)
+
+    button = session.page.locator(".logout-btn").first
+    button.click()
+    session.page.wait_for_selector(".logout-btn.loading")
+    assert button.get_attribute("aria-busy") == "true"
+    assert session.page.locator(".logout-btn .fa-spinner").count() == 1
+    button.click(force=True)
+    session.page.wait_for_timeout(300)
+    assert len(held) == 1, "a second click started a second logout"
+
+    held[0].continue_()
+    session.wait_for_view("login")
+    assert session.marker() == "still-the-same-document"
+    assert session.documents == []
+    assert session.problems == [], "\n".join(session.problems)
