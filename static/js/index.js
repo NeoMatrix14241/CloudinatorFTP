@@ -11420,10 +11420,23 @@ __listen(window, 'unhandledrejection', function (event) {
 
 // Utility functions
 function logout() {
+    const logoutBtn = document.querySelector('.logout-btn');
+    if (logoutBtn && logoutBtn.classList.contains('loading')) return;   // already signing out
     // The browser used to ask this itself (beforeunload) when the page navigated to /logout.
     if (isUploading || uploadQueue.some(item => item.status === 'pending')) {
         const proceed = confirm('⚠️ Upload in progress. Logging out will cancel uploads and clean up temporary files. Continue?');
         if (!proceed) return;
+    }
+    // 5.49.1: show that something is happening (the cleanup and the shell's swap take a moment,
+    // and a second click must not start another). The page is replaced by the login view or
+    // reloaded when this finishes, so the button is never put back.
+    if (logoutBtn) {
+        logoutBtn.classList.add('loading');
+        logoutBtn.setAttribute('aria-busy', 'true');
+        logoutBtn.setAttribute('aria-disabled', 'true');
+        const spinner = document.createElement('i');
+        spinner.className = 'fas fa-spinner fa-spin';
+        logoutBtn.replaceChildren(spinner, document.createTextNode(' Logging out...'));
     }
     // Cleanup before logout
     cleanupUnfinishedChunks().finally(() => {
@@ -11752,7 +11765,6 @@ __listen(document, 'visibilitychange', () => {
 let storageEventSource = null;
 let connectionStatus = 'disconnected';
 let reconnectAttempts = 0;
-const maxReconnectAttempts = 5;
 const reconnectDelay = 3000; // 3 seconds
 let lastKnownFileCount = null;
 let lastKnownDirCount = null;
@@ -12225,7 +12237,7 @@ function _pauseLiveStreams() {
     }
     stopPolling();
     connectionStatus = 'paused';
-    if (typeof _pauseShareEventsStream === 'function') _pauseShareEventsStream();
+    _pauseShareEventsStream();
 }
 
 function _resumeLiveStreams() {
@@ -12236,7 +12248,7 @@ function _resumeLiveStreams() {
     reconnectAttempts = 0;
     sseFailedPermanently = false;
     connectToStorageStream();      // sends last_seq: the server replays what was missed
-    if (typeof _resumeShareEventsStream === 'function') _resumeShareEventsStream();
+    _resumeShareEventsStream();
 }
 
 __listen(document, 'visibilitychange', () => {

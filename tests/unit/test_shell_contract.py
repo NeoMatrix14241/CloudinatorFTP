@@ -300,3 +300,49 @@ def test_the_app_view_names_its_user_for_the_cross_user_rule():
 
 def test_the_login_view_carries_a_csrf_meta_tag():
     assert '<meta name="csrf-token" content="{{ csrf_token() }}">' in LOGIN_HTML
+
+
+# ------------------------------------------------------------------------------------ 5.49.1
+def test_a_sign_in_before_login_js_has_started_is_held_and_never_posted_natively():
+    # The form is on screen before login.js runs (slow script, or the window while a logout swaps
+    # the login view in). A submit there was the browser's own POST = a page load.
+    code = _strip_comments(SHELL_JS)
+    assert "document.addEventListener('submit'" in code
+    guard = code[code.index("document.addEventListener('submit'") :]
+    guard = guard[: guard.index("var channel = null;")]
+    assert "form.id !== 'loginForm'" in guard
+    assert "event.preventDefault()" in guard
+    assert guard.rstrip().endswith("}, true);"), "the guard must be a capture listener"
+    # the held submit is handed over by registerPage, and a script that never starts falls back
+    # to the classic post (works without JavaScript)
+    assert (
+        "registerPage: function (page) { state.page = page; releaseHeldLogin(); }"
+        in code
+    )
+    assert "HTMLFormElement.prototype.submit.call(pending)" in code
+    login = _strip_comments(LOGIN_JS)
+    assert "submit: submitLogin" in login
+    # a password manager calling form.submit() fires no submit event: it is routed too
+    assert "form.submit = function () {" in login
+
+
+def test_every_view_fetch_of_a_transition_is_retried_once():
+    code = _strip_comments(SHELL_JS)
+    assert "async function fetchViewRetry(" in code
+    helper = code[code.index("async function fetchViewRetry(") :]
+    helper = helper[: helper.index("function usernameOf(")]
+    rest = code.replace(helper, "")
+    bare = re.findall(r"await fetchView\(", rest)
+    assert bare == [], "a transition fetches its view without the retry"
+    assert rest.count("await fetchViewRetry(") == 4  # toApp, reload, toLogin, logout
+
+
+def test_logout_shows_a_spinner_before_the_shell_ends_the_session():
+    body = _page_body()
+    start = body.index("function logout() {")
+    logout = body[start : body.index("\n}\n", start)]
+    assert (
+        "logoutBtn.classList.contains('loading')" in logout
+    ), "a second click must do nothing"
+    assert logout.index("fa-spinner fa-spin") < logout.index("__shell.logout()")
+    assert "aria-busy" in logout

@@ -21,6 +21,13 @@
  * user logs in than the one whose page this document showed) the shell does an ordinary page
  * navigation instead. A refresh is the worst case, never a data leak.
  *
+ * 5.49.1 (hotfix, found by the owner: a login very rarely reloaded the page): a login form is on
+ * screen before login.js has run (a slow script, or the window while a logout swaps the login
+ * view in). A submit in that window was the browser's own POST, that is a page load. The shell now
+ * holds such a submit and hands it to login.js when it registers (a late classic post only if the
+ * script never starts), the view fetches get one retry before the fail-closed page load, and the
+ * page-load fallback names the view and the connection state in its console line.
+ *
  * Nothing here uses localStorage, sessionStorage, cookies from JavaScript, eval or new Function.
  */
 (function () {
@@ -30,12 +37,14 @@
         return;
     }
 
-    var VERSION = '5.48.0';
+    var VERSION = '5.49.1';
     var LOGIN_URL = '/login';
     var APP_URL = '/';
     var FETCH_TIMEOUT_MS = 15000;
     var SCRIPT_TIMEOUT_MS = 20000;
     var STYLE_TIMEOUT_MS = 8000;
+    var LOGIN_SCRIPT_WAIT_MS = 8000;   // 5.49.1: how long a held sign-in waits for login.js
+    var VIEW_RETRY_DELAY_MS = 400;     // 5.49.1: pause before the one retry of a view fetch
 
     // The native functions, kept before any page script can shadow or patch them.
     var native = {
@@ -465,7 +474,8 @@
     // when a login or logout still reloads the page, that line is what to look at.
     function hardNavigate(url, why) {
         try {
-            console.warn('[shell] falling back to a page load of ' + url + ': ' + (why && why.message ? why.message : why));
+            console.warn('[shell] falling back to a page load of ' + url + ': ' + (why && why.message ? why.message : why)
+                + ' (view ' + state.view + ', online ' + (typeof navigator !== 'undefined' ? navigator.onLine : 'unknown') + ')');
         } catch (e) {
             // no console
         }
@@ -537,6 +547,24 @@
             return doc;
         } finally {
             native.clearTimeout(timer);
+        }
+    }
+
+    // 5.49.1: one more try (after a short pause) before a failed view fetch turns into a page
+    // load. A slow connection or a response that raced the session is the usual reason, and a
+    // second attempt on a warm connection normally succeeds. Only the FETCH is retried: nothing
+    // has been torn down yet, so the retry cannot leave a half-swapped document.
+    async function fetchViewRetry(url, expected) {
+        try {
+            return await fetchView(url, expected);
+        } catch (first) {
+            try {
+                console.info('[shell] ' + url + ' was not ready (' + (first && first.message ? first.message : first) + '), trying once more');
+            } catch (e) {
+                // no console
+            }
+            await new Promise(function (resolve) { native.setTimeout(resolve, VIEW_RETRY_DELAY_MS); });
+            return fetchView(url, expected);
         }
     }
 
@@ -761,7 +789,7 @@
     function toApp() {
         return exclusive(async function () {
             try {
-                var doc = await fetchView(APP_URL, 'app');
+                var doc = await fetchViewRetry(APP_URL, 'app');
                 var user = usernameOf(doc);
                 if (state.hadApp && (!user || user !== state.lastUser)) {
                     // A different account than the one this document showed: only a new
@@ -784,7 +812,7 @@
         return exclusive(async function () {
             var target = url || (window.location.pathname + window.location.search);
             try {
-                var doc = await fetchView(target, 'app');
+                var doc = await fetchViewRetry(target, 'app');
                 var user = usernameOf(doc);
                 if (!user || user !== state.lastUser) {
                     return hardNavigate(target, 'a different user than this document showed');
@@ -801,7 +829,7 @@
         var notice = options && options.notice ? options.notice : null;
         return exclusive(async function () {
             try {
-                var doc = await fetchView(LOGIN_URL, 'login');
+                var doc = await fetchViewRetry(LOGIN_URL, 'login');
                 state.notice = notice;
                 await swapTo('login', doc, LOGIN_URL);
                 return true;
@@ -828,6 +856,65 @@
             headers: headers
         });
     }
+
+    // 5.49.1: a sign-in submitted while login.js is not running yet. The capture listener sits on
+    // the document, which exists before the form does, so it is always there first. login.js
+    // handles its own submits once it has registered (it also calls preventDefault); until then
+    // the browser's own POST (= a page load) is refused and the submit is held.
+    var heldLogin = { form: null, timer: null };
+
+    function loginScriptRunning() {
+        return !!(state.page && state.page.name === 'login');
+    }
+
+    function releaseHeldLogin() {
+        if (!heldLogin.form || !loginScriptRunning() || typeof state.page.submit !== 'function') {
+            return;
+        }
+        if (heldLogin.timer !== null) {
+            native.clearTimeout(heldLogin.timer);
+        }
+        heldLogin.form = null;
+        heldLogin.timer = null;
+        state.page.submit();
+    }
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || form.id !== 'loginForm' || loginScriptRunning()) {
+            return;
+        }
+        event.preventDefault();
+        if (heldLogin.form) {
+            return;
+        }
+        heldLogin.form = form;
+        var button = document.getElementById('loginBtn');
+        if (button) {
+            button.classList.add('loading');
+            button.disabled = true;
+        }
+        try {
+            console.info('[shell] sign-in submitted before the login script was ready: held until it starts');
+        } catch (e) {
+            // no console
+        }
+        // The script never started: the classic post still works without JavaScript.
+        heldLogin.timer = native.setTimeout(function () {
+            heldLogin.timer = null;
+            if (!heldLogin.form || loginScriptRunning()) {
+                return;
+            }
+            var pending = heldLogin.form;
+            heldLogin.form = null;
+            try {
+                console.warn('[shell] the login script did not start within ' + LOGIN_SCRIPT_WAIT_MS + ' ms: posting the form the classic way');
+            } catch (e) {
+                // no console
+            }
+            HTMLFormElement.prototype.submit.call(pending);
+        }, LOGIN_SCRIPT_WAIT_MS);
+    }, true);
 
     var channel = null;
     try {
@@ -856,7 +943,7 @@
                 try { channel.postMessage('logout'); } catch (e) { /* not important */ }
             }
             try {
-                var doc = await fetchView(LOGIN_URL, 'login');
+                var doc = await fetchViewRetry(LOGIN_URL, 'login');
                 state.notice = null;
                 await swapTo('login', doc, LOGIN_URL);
                 return true;
@@ -921,7 +1008,7 @@
     window.CloudinatorShell = {
         version: VERSION,
         createLifecycle: createLifecycle,
-        registerPage: function (page) { state.page = page; },
+        registerPage: function (page) { state.page = page; releaseHeldLogin(); },
         setUser: function (name) { state.lastUser = name || null; state.hadApp = true; },
         view: function () { return state.view; },
         toApp: toApp,
