@@ -3,3 +3,4 @@
 # to look at it again. An empty list is the goal; every line here is a vulnerability we run with.
 # Example:
 #   GHSA-xxxx-xxxx-xxxx  # package 1.2.3: fixed only in 2.0, which needs Python 3.15; review 2026-12
+CVE-2026-137940  # No stable fix until Pillow 13.1.0 (Jan 2, 2027); app does not run ImageMath division/modulo by -1 on untrusted mode I TIFFs
