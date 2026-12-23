@@ -7,6 +7,8 @@ __pycache__/
 *.log
 .venv/
 .venv-ft/
+.venv-wsl/
+.venv-wsl-ft/
 constraints.txt
 .hintrc
 *.pid

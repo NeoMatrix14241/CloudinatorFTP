@@ -224,9 +224,15 @@ function _renderList(listEl, items) {
             if (e.target.closest('.browser-check') || e.target.closest('.browser-download-btn')) return;
             if (row.dataset.isDir === 'true') {
                 _loadFolder(row.dataset.path, true);
-            } else {
-                _downloadItem(row.dataset.path);
+                return;
             }
+            // A click on the rest of a FILE row never downloads it (5.50.8): the checkbox is
+            // small and a near miss used to start a download. It toggles the selection
+            // instead; a file is downloaded only by its own download button.
+            const cb = row.querySelector('.browser-check');
+            if (!cb) return;
+            cb.checked = !cb.checked;
+            _applySelection(cb);
         });
     });
 
@@ -239,12 +245,18 @@ function _renderList(listEl, items) {
 
     listEl.querySelectorAll('.browser-check').forEach(function (cb) {
         cb.addEventListener('click', function (e) { e.stopPropagation(); });
-        cb.addEventListener('change', function () {
-            if (cb.checked) _browseSelected.add(cb.dataset.path);
-            else _browseSelected.delete(cb.dataset.path);
-            _updateSelectionBar();
-        });
+        cb.addEventListener('change', function () { _applySelection(cb); });
     });
+}
+
+// One place that turns a checkbox state into the selection set, the row highlight and the bar,
+// so the checkbox and a click on the row cannot disagree.
+function _applySelection(cb) {
+    if (cb.checked) _browseSelected.add(cb.dataset.path);
+    else _browseSelected.delete(cb.dataset.path);
+    const row = cb.closest('.browser-row');
+    if (row) row.classList.toggle('selected', cb.checked);
+    _updateSelectionBar();
 }
 
 function _downloadItem(subpath) {
@@ -267,10 +279,17 @@ function _updateSelectionBar() {
     if (countEl) countEl.textContent = `${count} selected`;
 }
 
+let _zipBusy = false;
+
 async function _downloadSelected() {
     const errEl = document.getElementById('browserError');
-    if (_browseSelected.size === 0) return;
+    const btn = document.getElementById('browserDownloadSelectedBtn');
+    if (_browseSelected.size === 0 || _zipBusy) return;
+    _zipBusy = true;
     errEl.textContent = '';
+    // The whole zip is received before the browser can save it, so say that something is happening.
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Preparing zip…'; }
     try {
         const res = await fetch(`/shared/${_browseToken}/zip`, {
             method: 'POST',
@@ -283,16 +302,24 @@ async function _downloadSelected() {
             return;
         }
         const blob = await res.blob();
+        // The server names the archive (<shared folder>_selected.zip); fall back to a fixed name.
+        const disposition = (res.headers && res.headers.get('Content-Disposition')) || '';
+        const named = /filename="([^"]+)"/.exec(disposition);
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'selected.zip';
+        a.download = named ? named[1] : 'selected.zip';
         document.body.appendChild(a);
         a.click();
         a.remove();
-        window.URL.revokeObjectURL(url);
+        // Not revoked at once: some browsers start the save after the click returns and then
+        // find the address gone. A minute is plenty and the memory is released after it.
+        setTimeout(function () { window.URL.revokeObjectURL(url); }, 60000);
     } catch (err) {
         errEl.textContent = 'Something went wrong creating the zip.';
+    } finally {
+        _zipBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = label; }
     }
 }
 

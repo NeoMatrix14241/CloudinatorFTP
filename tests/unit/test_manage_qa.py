@@ -1,6 +1,6 @@
 """
 Tests for the Quality Assurance section of manage.sh (menu 22-26 and the `qa` command) and for
-its Developer Tools section (menu 27-31: `dir-tree`, `smoke --save`, `qa audit`, `qa coverage` and,
+its Developer Tools section (menu 27-32: `dir-tree`, `smoke --save`, `qa audit`, `qa coverage`, `build` and,
 since 5.41, `qa lint`). Menu 10 / `purge-versions` (5.44.4) launches tools/purge_missing_versions.py.
 Since 5.44.7 the numbers 1..31 are contiguous in print order (a deliberate one-time renumbering: the
 entries after 9 moved, the named commands did not). 5.45.1 added the WAL clean-up INSIDE menu 9 /
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.skipif(
     BASH is None or not SCRIPT.is_file(), reason="bash or manage.sh not found"
 )
 
-LAST_ENTRY = 31
+LAST_ENTRY = 32
 
 
 def _text():
@@ -93,7 +93,7 @@ MENU_BLOCKS = {
     "Version Engine": [9, 10],
     "Utilities": list(range(11, 22)),
     "Quality Assurance": list(range(22, 27)),
-    "Developer Tools": list(range(27, 32)),
+    "Developer Tools": list(range(27, 33)),
 }
 
 
@@ -297,3 +297,38 @@ def test_compression_is_reachable_from_menu_9_and_the_help_names_both_menus():
         assert text in out, text
     block = out.split("COMMAND MAP", 1)[1].split("EXAMPLES", 1)[0]
     assert "11  config (Version Engine > Engine settings > 13" in block
+
+
+def test_build_is_menu_32_a_command_and_in_the_help():
+    """5.50: `build` launches the LOCAL Nuitka build (build/ is untracked), menu 32 asks what to do."""
+    assert re.search(
+        r"^\t\t32\) _menu_run _menu_build ;;$", _function("cmd_menu"), re.M
+    )
+    assert re.search(r"^\tbuild\) cmd_build \"\$@\" ;;$", _function("main"), re.M)
+    out = _run("help").stdout
+    assert "build [options]" in out and "--fetch-tools" in out and "32  build" in out
+
+
+def test_build_never_names_the_script_as_a_literal_run_utility_argument():
+    """smoke.py check 10a fails on any `run_utility "x.py"` whose file is missing, and build/ is not
+    in a clone or on GitHub: the path must sit in a variable (see the comment above cmd_build).
+    """
+    assert not re.search(r'run_utility\s+"build/', _text())
+    assert 'run_utility "$script"' in _function("cmd_build")
+
+
+def test_build_in_a_clone_without_build_folder_explains_instead_of_crashing(tmp_path):
+    """A plain clone has no build/: exit 1 with a sentence, never a traceback."""
+    shutil.copy(SCRIPT, tmp_path / "manage.sh")
+    done = subprocess.run(
+        [BASH, "manage.sh", "build", "--fetch-tools"],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+    )
+    assert done.returncode == 1
+    assert "build/build.py not found" in done.stdout + done.stderr
+    assert "Traceback" not in done.stdout + done.stderr

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/all.min.css') }}"
         integrity="sha384-qrALq7+6jBOZIQsNnT6xGkMDru64qD6uTlDra39xrt2SoXl4pO3FX6Roz/RpR/BS" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}"
-        integrity="sha384-IxUVz6S3LAPSrnFogrRg9+D9PuT21RHXL7rRXtZTiWUBtrZJcS9YtxEMO5fF86fM" />
+        integrity="sha384-x8HzOQqs0Pr4cBuOpcjrQ73YH8BkzlZbyiWyWm5f6olHqMQgnS3zv9gnCrjzrCRs" />
     <link rel="icon" href="{{ url_for('static', filename='icons/icon.webp') }}" type="image/webp"
         integrity="sha384-mTiIzUOmh2SfP6u6yyTJHcQnVqctGnma9JMZGwuIrFkKfjVtO7Ok8CMTjA8szFUp" />
 </head>
@@ -129,7 +129,7 @@
     {% if valid and ((security_mode == 'passkey' and not unlocked) or security_mode == 'approval' or (unlocked and
     is_dir)) %}
     <script src="{{ url_for('static', filename='js/shared.js') }}"
-        integrity="sha384-horLZJ6J7fypNqh3+PXKeyf4x3VU8ryeYLLaqgEoyzc+IlU7zOA8uEcCh1nRO1m/"></script>
+        integrity="sha384-Ci8jv22+OEtSfCYeu+CrEXchjhST9myAQeVAU6BjyVljKA/PF/U0bIP08nNDZJxS"></script>
     {% endif %}
     <audio id="bgMusic" autoplay loop preload="auto">
         <source src="{{ url_for('static', filename='audio/bg_mus.opus') }}" type="audio/ogg">

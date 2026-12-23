@@ -129,6 +129,21 @@ async def _upload_form_and_files(in_memory=None, timer=None):
     return await request.form, await request.files
 
 
+def _assembly_queued_reply(filename, file_id):
+    """The reply for a chunk of an upload whose assembly is queued, running or already done."""
+    return (
+        jsonify(
+            {
+                "status": "upload_complete",
+                "message": f"Upload complete - processing {filename}...",
+                "file_id": file_id,
+                "assembly_queued": True,
+            }
+        ),
+        200,
+    )
+
+
 def _read_and_save_chunk(chunk, chunk_key, chunk_num):
     """Runs in a worker thread (asyncio.to_thread): read the uploaded piece and write it under
     .chunks/. Returns (outcome, read_seconds, save_seconds, size); outcome is "saved",
@@ -305,17 +320,7 @@ async def upload():
                 existing_job = assembly_queue.get_job_status(chunk_key)
                 if existing_job and existing_job.status in ("pending", "processing"):
                     # A retry of a chunk after the job was queued: never assemble twice.
-                    return (
-                        jsonify(
-                            {
-                                "status": "upload_complete",
-                                "message": f"Upload complete - processing {filename}...",
-                                "file_id": file_id,
-                                "assembly_queued": True,
-                            }
-                        ),
-                        200,
-                    )
+                    return _assembly_queued_reply(filename, file_id)
                 try:
                     # Save metadata for assembly worker
                     chunk_dir = os.path.join(ROOT_DIR, ".chunks", chunk_key)
@@ -336,17 +341,21 @@ async def upload():
                     )
 
                     print(f"🔄 Queued {filename} for background assembly")
-                    return (
-                        jsonify(
-                            {
-                                "status": "upload_complete",
-                                "message": f"Upload complete - processing {filename}...",
-                                "file_id": file_id,
-                                "assembly_queued": True,
-                            }
-                        ),
-                        200,
-                    )
+                    return _assembly_queued_reply(filename, file_id)
+
+                except FileNotFoundError as e:
+                    # The chunks of one upload can arrive in parallel (5.50.11). Two requests
+                    # can both see the upload complete: the first queues the assembly and,
+                    # for a small file, the worker has already finished it and removed this
+                    # folder before the second gets to write `.metadata`. Its job is on
+                    # record (completed jobs stay for an hour): the file is being or has been
+                    # assembled, so this is a success, not a 500 that also tears down state.
+                    if assembly_queue.get_job_status(chunk_key):
+                        return _assembly_queued_reply(filename, file_id)
+                    chunk_tracker.untrack_upload(session_id, chunk_key)
+                    await asyncio.to_thread(storage.cleanup_chunks, chunk_key)
+                    print(f"❌ Failed to queue assembly for {filename}: {e}")
+                    return f"Failed to queue file assembly: {str(e)}", 500
 
                 except Exception as e:
                     # Failed to queue assembly - cleanup
