@@ -1456,6 +1456,41 @@ _menu_smoke_save() {
 	fi
 }
 
+# ── cmd_build ─────────────────────────────────────────────────────────────────
+# build/build.py is the LOCAL Nuitka build (a standalone program for the OS you run it on). `build/`
+# is untracked tooling (.gitignore; tests/smoke.py and check.py skip it), so a plain clone does not
+# have it: the script is therefore NOT named as a literal run_utility argument (smoke check 10a
+# would fail on every clone and on GitHub) and a missing folder is explained instead of failing.
+# Everything typed after the command goes straight to build.py: no argument = the whole pipeline
+# (preflight, compile, bundle, self-test, smoke); --fetch-tools finds or downloads ffmpeg, ffprobe
+# and a RAR tool into build/bin (those files are too big for git); --offline, --zip, --test-only,
+# --clean, --allow-partial, --help. Needs `pip install nuitka` in the Python manage.sh uses; Nuitka
+# cannot cross-compile, so build on the OS you build for.
+cmd_build() {
+	local script="build/build.py"
+	if [[ ! -f "${SCRIPT_DIR}/${script}" ]]; then
+		error "${script} not found: the Nuitka build tooling is a local folder (build/), not part of a plain clone."
+		return 1
+	fi
+	run_utility "$script" "$@"
+}
+
+# Menu flavour of `build` (menu #32): the full pipeline compiles for a long time, so ask first.
+# Enter / Ctrl-D / anything else does nothing.
+_menu_build() {
+	local what=""
+	echo "  1) tools  — find / download ffmpeg, ffprobe and a RAR tool into build/bin (quick)"
+	echo "  2) full   — the whole pipeline: compile, bundle, self-test, smoke (long)"
+	echo "  3) tests  — re-run self-test + smoke on the existing build"
+	_ask what "  Build what? [1-3, Enter = cancel]: " || return 130
+	case "$what" in
+	1) cmd_build --fetch-tools ;;
+	2) cmd_build ;;
+	3) cmd_build --test-only ;;
+	*) info "Nothing built." ;;
+	esac
+}
+
 # ── cmd_dashboard ─────────────────────────────────────────────────────────────
 cmd_dashboard() {
 	header "Cloudinator — Server Manager"
@@ -1600,7 +1635,7 @@ cmd_menu() {
 		echo "  17) setup_pymodules.sh  — Setup and Update Python packages"
 		echo "  18) revoke_sharing.py   — Share link management (links, passkeys, approvals)"
 		echo "  19) security.txt        — Update static/.well-known/security.txt"
-		# Always listed so the menu numbers match `./manage.sh help` (31 entries).
+		# Always listed so the menu numbers match `./manage.sh help` (32 entries).
 		# Off Termux, cmd_termux_setup just explains that it is Android-only.
 		if is_termux; then
 			echo "  20) termux_setup.sh     — Termux initial setup (Android only)"
@@ -1622,6 +1657,7 @@ cmd_menu() {
 		echo "  29) qa audit            — pip-audit on the installed packages (needs network; not part of qa quick)"
 		echo "  30) qa coverage         — every test layer under coverage.py (slow; not part of qa quick)"
 		echo "  31) qa lint             — Ruff on the whole project (report only; not part of qa quick)"
+		echo "  32) build               — Nuitka build of a standalone program (asks: tools / full / tests; needs build/)"
 		echo ""
 		echo "   q) Quit"
 		echo ""
@@ -1667,6 +1703,7 @@ cmd_menu() {
 		29) _menu_run cmd_qa audit ;;
 		30) _menu_run cmd_qa coverage ;;
 		31) _menu_run cmd_qa lint ;;
+		32) _menu_run _menu_build ;;
 		q | Q)
 			echo ""
 			success "Goodbye!"
@@ -1833,6 +1870,17 @@ ${BOLD}DEVELOPER TOOLS COMMANDS${NC}  (foreground; safe while a server is up —
                                     added or removed ON PURPOSE.
                           -v        also print the route table
                           --files   list every .py file that was scanned
+  build [options]       python build/build.py — the local Nuitka build: a standalone program for the
+                          OS you run it on (Nuitka cannot cross-compile). build/ is untracked local
+                          tooling; without it the command only says so. No options = the whole
+                          pipeline (preflight, compile, bundle, self-test, smoke). Options go
+                          straight to build.py:
+                          --fetch-tools  only find / download ffmpeg, ffprobe and a RAR tool into
+                                         build/bin (too big for git; pinned and SHA-256 checked)
+                          --offline      never download (archives fetched earlier are reused)
+                          --verbose      show every Nuitka line (default: filtered; all of it is
+                                         in build/out/nuitka.log)
+                          --test-only | --zip | --clean | --allow-partial | --help
 
 ${BOLD}OTHER${NC}
   dashboard             Status overview + quick commands (default with no args)
@@ -1855,6 +1903,7 @@ ${BOLD}MENU ↔ COMMAND MAP${NC}  (in ./manage.sh menu type the number; from the
   27  dir-tree              28  smoke --save (asks y/N first)
   29  qa audit (pip-audit; needs network)             30  qa coverage (slow)
   31  qa lint (Ruff, report only)
+  32  build (asks: tools / full / tests)
   q   quit
 
 ${BOLD}EXAMPLES${NC}
@@ -1937,6 +1986,9 @@ ${BOLD}EXAMPLES${NC}
     ./manage.sh smoke                            # run the fast static checks
     ./manage.sh smoke --save                     # accept the current routes as the new snapshot
     ./manage.sh smoke -v                         # run the checks and print the route table
+    ./manage.sh build --fetch-tools              # find / download ffmpeg, ffprobe, RAR tool into build/bin
+    ./manage.sh build                            # whole Nuitka pipeline: compile, bundle, self-test, smoke
+    ./manage.sh build --offline --zip            # no downloads; zip + SHA-256 once the tests pass
   Other
     ./manage.sh menu                             # interactive mode
     ./manage.sh help                             # this text
@@ -1999,6 +2051,7 @@ main() {
 	qa) cmd_qa "$@" ;;
 	dir-tree) run_utility "tests/dir_tree.py" "$@" ;;
 	smoke) cmd_smoke "$@" ;;
+	build) cmd_build "$@" ;;
 	menu) cmd_menu ;;
 	dashboard) cmd_dashboard ;;
 	help | --help | -h) cmd_help ;;

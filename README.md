@@ -57,6 +57,7 @@ Platform-specific deployment and production guides are available in the **[`docs
 | 🪟 **Windows** | [WINDOWS_DEPLOYMENT.md](./docs/WINDOWS_DEPLOYMENT.md) | Step-by-step setup for Windows systems |
 | 🐧 **Linux** | [LINUX_DEPLOYMENT.md](./docs/LINUX_DEPLOYMENT.md) | Installation and systemd service setup |
 | 📱 **Android (Termux)** | [ANDROID_DEPLOYMENT.md](./docs/ANDROID_DEPLOYMENT.md) | Android/Termux deployment and optimization |
+| 🏗️ **Compiled build** | [BUILD_WINDOWS.md](./docs/BUILD_WINDOWS.md), [BUILD_OTHER_PLATFORMS.md](./docs/BUILD_OTHER_PLATFORMS.md) | The Nuitka build on Windows, and on Linux, arm64, WSL2 and CI (the local `build/` folder; macOS is not supported) |
 | 🪟 **Apache/WSGI** | [DEPLOY_APACHE.md](./docs/DEPLOY_APACHE.md) | Production Apache deployment with mod_wsgi |
 | 🔗 **Cloudflare Tunnel** | [SETUP_TUNNEL_ADVANCED.md](./docs/SETUP_TUNNEL_ADVANCED.md) | Advanced tunnel setup with custom domains |
 | 🔄 **rclone** | [RCLONE_DEPLOYMENT.md](./docs/RCLONE_DEPLOYMENT.md) | Mount and sync via rclone |
@@ -408,10 +409,11 @@ The automated checks (needs `pip install -r requirements-dev.txt` once). They ru
 
 ### Developer Tools Commands
 
-Two helpers for people who change the code. They never touch your stored files and need no running server (`dir-tree` rewrites `docs/DIRECTORY_TREE.md`, `smoke --save` rewrites `tests/smoke_routes.json`).
+Helpers for people who change the code. They never touch your stored files and need no running server (`dir-tree` rewrites `docs/DIRECTORY_TREE.md`, `smoke --save` rewrites `tests/smoke_routes.json`; `build` writes only inside the local `build/` folder).
 
 | Command | What it runs |
 |---------|--------------|
+| `./manage.sh build [options]` | `python build/build.py`: the local, untracked Nuitka build of a standalone program (`--fetch-tools` finds or downloads ffmpeg, ffprobe and a RAR tool into `build/bin`; without `build/` it only says so) |
 | `./manage.sh dir-tree` | `python tests/dir_tree.py` (prints the project folder tree and saves it to `docs/DIRECTORY_TREE.md`) |
 | `./manage.sh smoke [options]` | `python tests/smoke.py` (fast static checks: syntax, pyflakes, routes, hooks, imports). `--save` writes the route snapshot `tests/smoke_routes.json` (the menu asks y/N first; the shell command does not), `-v` prints the route table, `--files` lists the scanned files |
 

@@ -254,6 +254,8 @@ Two small tools from the `tests/` folder have their own commands. They only **re
 | `dir-tree` | `tests/dir_tree.py` | Print the project folder tree and save it to `docs/DIRECTORY_TREE.md` |
 | `smoke [options]` | `tests/smoke.py` | Fast static safety net. `--save` writes the route snapshot `tests/smoke_routes.json` |
 
+`build` is the third Developer Tools command but not one of these read-only tests/ tools: it runs the local Nuitka build and writes inside `build/` (see [build](#build)).
+
 ### dir-tree
 
 ```bash
@@ -295,6 +297,19 @@ Exit code `1` means at least one check **FAIL**ed. A `SKIP` is not a pass of tha
 - `--save` runs **all** the checks first and then saves the snapshot **even if one of them failed**, so read the report before you commit the file.
 - **From the interactive menu (option 28)** it first warns, then asks `Save the route snapshot? [y/N]`. Saving after a route was lost by mistake would hide the loss, so Enter or `n` leaves the file unchanged and reminds you of the shell command. From the shell, `smoke --save` does not ask.
 
+### build
+
+```bash
+./manage.sh build --fetch-tools   # find or download ffmpeg, ffprobe and a RAR tool into build/bin
+./manage.sh build                 # the whole pipeline: preflight, compile, bundle, self-test, smoke
+./manage.sh build --offline --zip # never download; zip + SHA-256 once the tests pass
+./manage.sh build --help          # every option of build/build.py
+```
+
+`build/` is a **local, untracked** folder of build tooling (a Nuitka build that turns the app into a standalone program for the operating system you run it on; Nuitka cannot cross-compile, so build on Linux for Linux and on Windows for Windows). A plain clone does not have it: `./manage.sh build` then prints `build/build.py not found` and exits with 1. Everything after `build` goes straight to `build/build.py`. Menu option 32 asks what to do first (tools / full / tests) because the full pipeline compiles for a long time.
+
+The programs the app shells out to are too big for git (ffmpeg is about 110 MB per program on Windows and 180 MB on Linux), so `build/fetch_tools.py` finds or downloads them: first your own files in `build/bin`, then installed copies that are portable, then a pinned, SHA-256-checked download from GitHub releases into `build/bin`. `ffplay` is never needed or bundled. `--fetch-tools` runs only that step. Nuitka prints thousands of lines, so the console shows a filtered view (warnings, the compile summary, one progress line in 50) and the whole output goes to `build/out/nuitka.log`; `--verbose` shows everything, and a failed compile prints the last 40 log lines. Building on Linux, arm64, WSL2 or CI: [BUILD_OTHER_PLATFORMS.md](./BUILD_OTHER_PLATFORMS.md). The build refuses to start if a file in `build/` has the name of a repo module or package (for example `build/tools.py` would hide the `tools/` package inside the exe). The Windows RAR tool is not downloaded: use `winget install --id 7zip.7zip -e` or put `UnRAR.exe` (or `7z.exe` + `7z.dll`) in `build/bin`.
+
 ---
 
 ## security.txt Command
@@ -326,7 +341,7 @@ Only the flags you pass are changed. Existing fields and any extra custom fields
 ./manage.sh menu
 ```
 
-Shows whether a server is running, then a numbered list. Every number is the same as a shell command. The numbers run 1 to 31 in the order they are printed (since 5.44.7; before that the purge tool was 31 and everything after 9 was one lower, so typed numbers 10 to 31 changed; the shell commands did not).
+Shows whether a server is running, then a numbered list. Every number is the same as a shell command. The numbers run 1 to 32 in the order they are printed (32 `build` was added last in 5.50; since 5.44.7; before that the purge tool was 31 and everything after 9 was one lower, so typed numbers 10 to 31 changed; the shell commands did not).
 
 | # | Command | Group |
 |---|---|---|
@@ -361,6 +376,7 @@ Shows whether a server is running, then a numbered list. Every number is the sam
 | 29 | `qa audit` (pip-audit; needs network) | Developer Tools |
 | 30 | `qa coverage` (slow) | Developer Tools |
 | 31 | `qa lint` (Ruff, report only) | Developer Tools |
+| 32 | `build` (asks: tools / full / tests; needs the local `build/` folder) | Developer Tools |
 
 Type `q` to quit. After each action it waits for Enter before redrawing.
 

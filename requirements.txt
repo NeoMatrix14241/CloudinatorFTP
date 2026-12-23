@@ -4,7 +4,7 @@ zipstream-new<2
 Werkzeug<4
 watchdog<8
 hypercorn[h3]<1
-cryptography<51
+cryptography<52
 mammoth<2
 openpyxl<4
 python-pptx<2
