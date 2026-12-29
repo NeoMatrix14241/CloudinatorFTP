@@ -1457,9 +1457,10 @@ _menu_smoke_save() {
 }
 
 # ── cmd_build ─────────────────────────────────────────────────────────────────
-# build/build.py is the LOCAL Nuitka build (a standalone program for the OS you run it on). `build/`
-# is untracked tooling (.gitignore; tests/smoke.py and check.py skip it), so a plain clone does not
-# have it: the script is therefore NOT named as a literal run_utility argument (smoke check 10a
+# build/build.py is the Nuitka build (a standalone program for the OS you run it on). build/ is in
+# git since 5.50.15 (only its bulky build/bin, cache, out and run folders are ignored), but the
+# script is still NOT named as a literal run_utility argument (smoke check 10a), and a missing
+# folder (a partial copy) is explained instead of failing.
 # would fail on every clone and on GitHub) and a missing folder is explained instead of failing.
 # Everything typed after the command goes straight to build.py: no argument = the whole pipeline
 # (preflight, compile, bundle, self-test, smoke); --fetch-tools finds or downloads ffmpeg, ffprobe
@@ -1871,8 +1872,8 @@ ${BOLD}DEVELOPER TOOLS COMMANDS${NC}  (foreground; safe while a server is up —
                           -v        also print the route table
                           --files   list every .py file that was scanned
   build [options]       python build/build.py — the local Nuitka build: a standalone program for the
-                          OS you run it on (Nuitka cannot cross-compile). build/ is untracked local
-                          tooling; without it the command only says so. No options = the whole
+                          OS you run it on (Nuitka cannot cross-compile). build/ is in the repo;
+                          if the folder is missing the command only says so. No options = the whole
                           pipeline (preflight, compile, bundle, self-test, smoke). Options go
                           straight to build.py:
                           --fetch-tools  only find / download ffmpeg, ffprobe and a RAR tool into
