@@ -1,8 +1,8 @@
 # 🪟 Compiled build on Windows (x64)
 
-> **Status in one paragraph (2026-12-23).** Windows x64 is the platform the compiled build was made on: the owner built it, and the self-test (30 of 30) and the live smoke test (44 of 44 at 5.50.2, 45 expected since `purge-versions`) passed on his PC; the menu opens on a double-click. On 2026-12-23 the owner also reported `qa quick` green on Windows (Git Bash) and the compiled Windows build working on the 5.50.x line (counts not sent). Not done yet: the Gyan ffmpeg download and the `winget` detection of a RAR tool on a clean setup, a run on a PC **without Python or the repo**, and the GPL notice if an archive with ffmpeg is published. Windows on ARM is untested (section 6). Other systems: [BUILD_OTHER_PLATFORMS.md](./BUILD_OTHER_PLATFORMS.md) (Linux, arm64, WSL2, CI, Termux). **macOS is not supported.**
+> **Status in one paragraph (2026-12-23).** Windows x64 is the platform the compiled build was made on: the owner built it, and the self-test (30 of 30) and the live smoke test (44 of 44 at 5.50.2, 45 expected since `purge-versions`) passed on his PC; the menu opens on a double-click. On 2026-12-23 the owner also reported `qa quick` green on Windows (Git Bash) and the compiled Windows build working on the 5.50.x line (counts not sent). Not done yet: a tool download on a clean Windows setup (the new 7-Zip MSI step and the `winget` detection have only been tested with stand-ins), a run on a PC **without Python or the repo**, and the GPL notice if an archive with ffmpeg is published. Windows on ARM is untested (section 6). Other systems: [BUILD_OTHER_PLATFORMS.md](./BUILD_OTHER_PLATFORMS.md) (Linux, arm64, WSL2, CI, Termux). **macOS is not supported.**
 >
-> The build tooling lives in the local, **untracked** folder `build/` (see [CLAUDE.md](./CLAUDE.md), section *Compiled build*). A plain clone does not have it, so everything below assumes you have that folder.
+> The build tooling is the folder `build/`, **in the repository since 5.50.15** (see [CLAUDE.md](./CLAUDE.md), section *Compiled build*). Only its bulky parts are not: `build/bin` (the downloaded tools, apart from its `ReadMe.txt`), `build/cache`, `build/out`, `build/run` and `build/build-log.txt`.
 
 ---
 
@@ -24,6 +24,7 @@ python -m venv .venv
 * The pipeline: preflight, compile, bundle the tools, self-test, smoke test, and only with `--zip` the archive, and only if both test stages passed. The console view is filtered; all of Nuitka's output is in `build/out/nuitka.log`.
 * The first compile is the slow one. Later builds reuse `build/cache`.
 * **A C compiler:** Nuitka picks one itself (Visual Studio's if it finds it, otherwise it can download MinGW64, and `--assume-yes-for-downloads` is on). Which one the owner's PC used is not recorded here.
+* `python build/fetch_tools.py --verify-sources` downloads and checks every pinned tool for every platform (a few hundred MB the first time).
 * Other options (`--fetch-tools`, `--offline`, `--test-only`, `--clean`, `--verbose`): the table in section 1 of the other-platforms page. From a source checkout, `./manage.sh build` (menu 32) runs the same script.
 * Result: `build/out/entry.dist/cloudinator.exe`. **Do not run it there**: it writes its database, keys and logs next to itself, and `--zip` then refuses to pack it. Tests use a staged copy in `build/run`.
 
@@ -31,10 +32,10 @@ python -m venv .venv
 
 | Tool | Where it comes from |
 |---|---|
-| ffmpeg, ffprobe (video previews, HLS) | Gyan.dev 9.1 "essentials", pinned and SHA-256 checked, downloaded into `build/bin` by `build.py --fetch-tools` (or by the normal run). Your own files in `build/bin` always win. ⚠️ the download itself has not been re-run on a clean setup |
-| a RAR tool (for `rarfile`) | **not downloaded** on Windows: `winget install --id 7zip.7zip -e` (7-Zip), or put your own `UnRAR.exe`, or `7z.exe` + `7z.dll`, into `build/bin`. ⚠️ the `winget` detection has not been re-checked on a clean setup |
+| ffmpeg, ffprobe (video previews, HLS) | Gyan.dev 9.1 "essentials", pinned and SHA-256 checked, downloaded into `build/bin` by `build.py --fetch-tools` (or by the normal run). Your own files in `build/bin` always win. The pinned download was checked on 2026-12-27 (hash and contents) |
+| a RAR tool (for `rarfile`) | first your own file in `build/bin`, then an installed **7-Zip** (`winget install --id 7zip.7zip -e`) or **WinRAR** (`winget install --id RARLab.WinRAR -e`, its `UnRAR.exe`); if there is none, the official 7-Zip 26.06 MSI is downloaded (pinned) and `7z.exe` + `7z.dll` are taken out with `msiexec /a`, which installs nothing. ⚠️ the `msiexec` step has not been run on a real Windows PC yet |
 
-The ffmpeg builds are GPL: an archive you publish needs the source or a link to it.
+The ffmpeg builds are GPL: an archive you publish needs the source or a link to it. From a WinRAR install take only `UnRAR.exe` (freeware); WinRAR itself is shareware.
 
 ## 4. Use it
 

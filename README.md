@@ -413,7 +413,7 @@ Helpers for people who change the code. They never touch your stored files and n
 
 | Command | What it runs |
 |---------|--------------|
-| `./manage.sh build [options]` | `python build/build.py`: the local, untracked Nuitka build of a standalone program (`--fetch-tools` finds or downloads ffmpeg, ffprobe and a RAR tool into `build/bin`; without `build/` it only says so) |
+| `./manage.sh build [options]` | `python build/build.py`: the Nuitka build of a standalone program (`--fetch-tools` finds or downloads ffmpeg, ffprobe and a RAR tool into `build/bin`; without `build/` it only says so) |
 | `./manage.sh dir-tree` | `python tests/dir_tree.py` (prints the project folder tree and saves it to `docs/DIRECTORY_TREE.md`) |
 | `./manage.sh smoke [options]` | `python tests/smoke.py` (fast static checks: syntax, pyflakes, routes, hooks, imports). `--save` writes the route snapshot `tests/smoke_routes.json` (the menu asks y/N first; the shell command does not), `-v` prints the route table, `--files` lists the scanned files |
 

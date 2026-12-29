@@ -1,0 +1,29 @@
+# build/ is local, untracked tooling (see .gitignore). Same rules as the repo (pyproject.toml),
+# minus what a test harness does by nature. Ruff picks the nearest config, so this file also
+# applies in the editor.
+extend = "../pyproject.toml"
+
+[lint.per-file-ignores]
+"smoke.py" = [
+  "S105",  # USER/SECRET: the seeded default account of a fresh database, sent to our own server
+  "S106",
+  "S310",  # urllib only ever talks to https://127.0.0.1
+  "S321",  # ftplib.FTP_TLS (explicit TLS) against our own server
+  "S323",  # the app's certificate is self-signed
+  "S603",  # runs the exe under test with fixed arguments
+]
+"selftest.py" = [
+  "S603",  # runs our own exe / ffmpeg with fixed arguments
+  "S607",
+]
+"build.py" = [
+  "S603",  # runs Nuitka and our own scripts
+  "S607",
+]
+"manage.py" = [
+  "S603",  # starts our own exe with a fixed script path
+]
+"fetch_tools.py" = [
+  "S310",  # urlopen of https URLs only (checked in _https_get), pinned and SHA-256 verified
+  "S603",  # runs the tools it is about to bundle, with fixed arguments
+]

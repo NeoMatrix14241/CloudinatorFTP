@@ -4,7 +4,7 @@
 >
 > **Windows x64 has its own page:** [BUILD_WINDOWS.md](./BUILD_WINDOWS.md). **macOS is not supported** (project decision, section 5): there is no tooling, no tool download, no testing and no fix for it.
 >
-> The build tooling lives in the local, **untracked** folder `build/` (see [CLAUDE.md](./CLAUDE.md), section *Compiled build*). A plain clone does not have it, so everything below assumes you have that folder.
+> The build tooling is the folder `build/`, **in the repository since 5.50.15** (see [CLAUDE.md](./CLAUDE.md), section *Compiled build*). Only its bulky parts are not: `build/bin` (the downloaded tools, apart from its `ReadMe.txt`), `build/cache`, `build/out`, `build/run` and `build/build-log.txt`.
 
 ---
 
@@ -26,6 +26,7 @@ python build/build.py                 # the whole pipeline
 python build/build.py --zip           # same, then build/cloudinator-<os>-<cpu>.zip (Windows) or .tar.gz (Linux) + .sha256 (only if all tests pass)
 python build/build.py --offline       # never download (archives fetched earlier are reused)
 python build/build.py --test-only     # re-run self-test + smoke on the existing build
+python build/fetch_tools.py --verify-sources   # check every pinned download, all platforms
 python build/build.py --clean         # delete build/out and build/run (keeps the C cache)
 ```
 
@@ -40,7 +41,7 @@ python build/build.py --clean         # delete build/out and build/run (keeps th
 
 | Platform | ffmpeg + ffprobe | RAR tool | Checked |
 |---|---|---|---|
-| Windows x64 | Gyan.dev 9.1 essentials (pinned) | none downloaded: `winget install --id 7zip.7zip -e`, or your own `UnRAR.exe` / `7z.exe` + `7z.dll` in `build/bin` | owner's build |
+| Windows x64 | Gyan.dev 9.1 essentials (pinned) | an installed 7-Zip or WinRAR, else the official 7-Zip 26.06 MSI (pinned; `7z.exe` + `7z.dll` unpacked with `msiexec /a`) | ✅ downloads and hashes checked; ⚠️ the `msiexec` step not run on Windows |
 | Linux x86-64 | BtbN static GPL build (rolling, verified against the release's `checksums.sha256`) | official 7-Zip 26.06 `7zzs`, saved as `7zz` (pinned) | ✅ downloaded, verified, run; self-test passes with them |
 | Linux arm64 | BtbN `linuxarm64` GPL build | official 7-Zip 26.06 arm64 `7zzs` (pinned) | ✅ archives, member names and checksums checked; ⚠️ binaries **not run** (x86 machine) |
 | Windows arm64, musl (Alpine) | not downloaded | not downloaded | ⚠️ see sections 6-7 |
@@ -190,7 +191,7 @@ Do **not** use the compiled build there. Termux uses bionic libc, so the glibc b
 
 ## 8. Building on GitHub Actions ⚠️ untested template
 
-Each platform builds on its own runner. **This only works if `build/` is in the repository**, and today it is deliberately untracked (kept local until the owner is sure the whole build is solid). Until then CI cannot build it. When it is tracked (ignoring `build/bin`, `build/out`, `build/run`, `build/cache`), a starting point:
+Each platform builds on its own runner. **`build/` is in the repository since 5.50.15**, so a runner can build it; the template below has still never been run.
 
 ```yaml
 name: compiled-build
@@ -219,7 +220,7 @@ jobs:
             build/cloudinator-*.zip.sha256
 ```
 
-Notes: a Windows runner needs a Windows RAR tool (the downloader has none): either install 7-Zip there (runners have it at `C:\Program Files\7-Zip`) or the step fails in the preflight, which names what is missing. If the GitHub-hosted Python is a free-threaded build the preflight stops with a message.
+Notes: a Windows runner finds 7-Zip at `C:\Program Files\7-Zip` (runners have it), and without it `fetch_tools.py` downloads the pinned MSI. If the GitHub-hosted Python is a free-threaded build the preflight stops with a message.
 
 ---
 

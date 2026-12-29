@@ -300,7 +300,7 @@ def test_compression_is_reachable_from_menu_9_and_the_help_names_both_menus():
 
 
 def test_build_is_menu_32_a_command_and_in_the_help():
-    """5.50: `build` launches the LOCAL Nuitka build (build/ is untracked), menu 32 asks what to do."""
+    """5.50: `build` launches the LOCAL Nuitka build (build/ is in git since 5.50.15), menu 32 asks what to do."""
     assert re.search(
         r"^\t\t32\) _menu_run _menu_build ;;$", _function("cmd_menu"), re.M
     )
