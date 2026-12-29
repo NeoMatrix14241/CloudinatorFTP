@@ -52,6 +52,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -447,7 +448,7 @@ def _remove(path):
     try:
         os.remove(path)
     except OSError:
-        pass
+        pass  # already gone, or not removable: a leftover .part file is harmless
 
 
 def _pick(names, tail):
@@ -492,9 +493,8 @@ def _extract_msi(archive, members, dest_dir):
                 raise ToolError(
                     f"expected exactly one '{tail}' in the MSI, found {len(hits)}"
                 )
-            written.append(
-                _write(open(hits[0], "rb"), os.path.join(dest_dir, save_as))
-            )  # noqa: SIM115 - _write closes it
+            with open(hits[0], "rb") as found:
+                written.append(_write(found, os.path.join(dest_dir, save_as)))
     return written
 
 
@@ -524,7 +524,8 @@ def _write(src, dest):
     part = dest + ".part"
     with src, open(part, "wb") as out:
         shutil.copyfileobj(src, out, 1 << 20)
-    os.chmod(part, 0o755)  # noqa: S103 - a program has to be executable
+    # the owner's execute bit only: group and others keep what the umask gave them
+    os.chmod(part, os.stat(part).st_mode | stat.S_IXUSR)
     os.replace(part, dest)
     return dest
 

@@ -8,8 +8,12 @@ wherever `msiexec /a` puts the files (msiexec is faked), a companion .dll is nev
 program, and verify_sources() reports a broken pin or a missing file instead of passing.
 """
 
+import ast
 import importlib.util
+import io
+import os
 import re
+import stat
 import zipfile
 from pathlib import Path
 
@@ -212,3 +216,33 @@ def test_an_installed_winrar_is_looked_for_next_to_7zip(ft, monkeypatch):
     assert any(d.endswith("WinRAR") for d in dirs) and any(
         d.endswith("7-Zip") for d in dirs
     )
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits only")
+def test_a_written_program_is_executable_by_its_owner_and_no_wider_than_the_umask(
+    ft, tmp_path
+):
+    old = os.umask(0o077)
+    try:
+        dest = ft._write(io.BytesIO(b"MZ"), str(tmp_path / "tool"))
+    finally:
+        os.umask(old)
+    assert stat.S_IMODE(os.stat(dest).st_mode) == 0o700
+
+
+def test_no_build_script_sets_a_fixed_permission_mode():
+    """A literal such as 0o755 widens what group and others may do (CodeQL, PR 44)."""
+    offenders = []
+    for path in sorted((ROOT / "build").glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                not isinstance(node, ast.Call)
+                or getattr(node.func, "attr", "") != "chmod"
+            ):
+                continue
+            if any(
+                isinstance(arg, ast.Constant) and isinstance(arg.value, int)
+                for arg in node.args
+            ):
+                offenders.append(f"{path.name}:{node.lineno}")
+    assert not offenders, offenders

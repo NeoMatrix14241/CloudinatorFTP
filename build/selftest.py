@@ -839,9 +839,9 @@ def run(self_cmd=None, argv=()):
             detail = fn() or ""
             passed += 1
             print(f"  PASS  {name.ljust(width)}  {detail}  [{time.time() - t0:.1f}s]")
-        except (
-            BaseException
-        ) as e:  # noqa: BLE001 - a check may fail in any way; report and go on
+        # a check may fail in any way, including by calling sys.exit(): report it and go on.
+        # Ctrl+C (KeyboardInterrupt) still stops the whole run.
+        except (Exception, SystemExit) as e:
             failed += 1
             msg = f"{type(e).__name__}: {e}".splitlines()[0][:200]
             print(f"  FAIL  {name.ljust(width)}  {msg}")

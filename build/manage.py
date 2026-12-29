@@ -635,7 +635,7 @@ def cmd_logs(args):
     try:
         _follow(log)
     except KeyboardInterrupt:
-        pass
+        pass  # Ctrl+C is how following the log ends; the server keeps running
     divider()
     if server_process():
         success("Detached. Server still running.")
@@ -697,7 +697,7 @@ def _read_security_txt():
                     k, _, v = line.partition(":")
                     fields[k.strip()] = v.strip()
     except OSError:
-        pass
+        pass  # no file or unreadable: the caller treats that as "no fields"
     return fields
 
 

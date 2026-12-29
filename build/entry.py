@@ -200,7 +200,7 @@ def _force_utf8():
         try:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError, OSError):
-            pass
+            pass  # a replaced or closed stream cannot be reconfigured: keep it as it is
 
 
 # --------------------------------------------------------------------------- roles
@@ -241,9 +241,11 @@ def _run_version_worker():
 def _quiet_broken_pipe():
     # `cloudinator config list | head`: the reader left; exit quietly instead of a traceback.
     try:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        os.close(devnull)  # stdout keeps its own copy
     except (OSError, ValueError):
-        pass
+        pass  # no usable stdout left to redirect: exiting is all that remains
     sys.exit(0)
 
 
@@ -325,7 +327,7 @@ def _run_tool(name):
             try:
                 input("\nPress Enter to exit...")
             except EOFError:
-                pass
+                pass  # no keyboard attached: there is nobody to wait for
     sys.exit(result if isinstance(result, int) else 0)
 
 

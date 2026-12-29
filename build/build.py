@@ -66,6 +66,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -501,6 +502,17 @@ def bundle_editable(editable):
         )
 
 
+def _make_executable(path):
+    """Add the owner's execute bit and nothing else: what group and others may do stays as the
+    umask made it (a fixed 0o755 would widen it)."""
+    os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+
+
+def _text_of(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 def bundle_wrappers():
     """manage.sh / manage.cmd: the manage.sh habit (`./manage.sh start`) for the compiled build."""
     sh = os.path.join(DIST, "manage.sh")
@@ -513,7 +525,7 @@ def bundle_wrappers():
             '[ "$#" -eq 0 ] && set -- menu\n'
             f'exec "$(dirname "$0")/{EXE}" "$@"\n'
         )
-    os.chmod(sh, 0o755)  # noqa: S103 - a launcher script has to be executable
+    _make_executable(sh)
     if os.name == "nt":
         with open(
             os.path.join(DIST, "manage.cmd"), "w", encoding="ascii", newline="\r\n"
@@ -547,7 +559,7 @@ def bundle_installer():
         return
     sh = os.path.join(DIST, "install.sh")
     shutil.copyfile(INSTALLER, sh)
-    os.chmod(sh, 0o755)  # noqa: S103 - an installer script has to be executable
+    _make_executable(sh)
     with open(
         os.path.join(DIST, "BUILD_INFO"), "w", encoding="utf-8", newline="\n"
     ) as f:
@@ -620,13 +632,13 @@ def verify(allow_partial, editable):
         src, dst = os.path.join(ROOT, m + ".py"), os.path.join(DIST, m + ".py")
         if not os.path.isfile(dst):
             problems.append(f"{m}.py (editable) is not next to the exe")
-        elif open(src, "rb").read() != open(dst, "rb").read():  # noqa: SIM115
+        elif not filecmp.cmp(src, dst, shallow=False):
             problems.append(f"{m}.py in the dist differs from the repo's")
     for wrapper in ("manage.sh", "manage.cmd") if os.name == "nt" else ("manage.sh",):
         path = os.path.join(DIST, wrapper)
         if not os.path.isfile(path):
             problems.append(f"{wrapper} wrapper missing from the dist")
-        elif "menu" not in open(path, encoding="utf-8").read():  # noqa: SIM115
+        elif "menu" not in _text_of(path):
             problems.append(
                 f"{wrapper} would start the server when run with no argument"
             )

@@ -740,6 +740,11 @@ def _phase_editable_config(cmd, workdir, env, ports, report):
 # --------------------------------------------------------------------------- phase 4
 
 
+def _text_of(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 def _phase_install(cmd, workdir, env, report):
     """Linux: the shipped install.sh, tried in a throw-away folder (never the real /opt)."""
     installer = os.path.join(workdir, "install.sh")
@@ -781,10 +786,7 @@ def _phase_install(cmd, workdir, env, report):
         with open(os.path.join(prefix, "config.py"), encoding="utf-8") as f:
             edited = "edited by the smoke test" in f.read()
         marker = os.path.join(prefix, "db", "marker")
-        kept = (
-            os.path.isfile(marker)
-            and open(marker, encoding="utf-8").read() == "keep me"
-        )  # noqa: SIM115
+        kept = os.path.isfile(marker) and _text_of(marker) == "keep me"
         ran = os.path.isfile(os.path.join(prefix, "cloudinator"))
         return (
             rc == 0 and kept and edited and ran,
