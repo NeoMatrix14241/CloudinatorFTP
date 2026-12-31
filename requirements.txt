@@ -3,7 +3,7 @@ bcrypt<6
 zipstream-new<2
 Werkzeug<4
 watchdog<8
-hypercorn[h3]<1
+hypercorn[h3]>=0.18,<0.19
 cryptography<52
 mammoth<2
 openpyxl<4

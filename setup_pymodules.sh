@@ -125,6 +125,8 @@ declare -A SYSTEM_MANAGED=(
 # discover new ones; the dry-run check further down catches ones you
 # haven't added here yet too.
 declare -A COMPAT_CEILING=(
+	# 0.19.x leaves requests hanging (5.50.17); lift only after the tests pass on it
+	["hypercorn[h3]"]=">=0.18,<0.19"
 	# [some-pkg]="<X.0"
 )
 

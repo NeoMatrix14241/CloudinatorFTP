@@ -665,7 +665,11 @@ def test_the_ve_compress_thread_compresses_stops_on_shutdown_and_reports(run):
             left = eng._connect().execute(
                 "SELECT COUNT(*) FROM objects WHERE compress_state='pending' AND codec='raw' "
                 "AND orphaned_since IS NULL AND size >= 4096").fetchone()[0]
-            if left == 0:
+            # the raw copies go in a sweep AFTER the compressing: wait for that too, or the
+            # stop below interrupts it (5.50.17, seen as a flaky failure on Windows)
+            swept = not any(forms(s)["raw"] for v in vs for s in shas(v)
+                            if row(s)["codec"] == "zstd")
+            if left == 0 and swept:
                 break
             time.sleep(0.2)
         running_meta = eng._get_meta("compress_running")
